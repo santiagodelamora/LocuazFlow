@@ -47,10 +47,9 @@ Necesitas Rust 1.95 o superior (lo exige Slint 1.19). Los comandos están en el
 [README en inglés](README.md#try-the-prototype); en resumen:
 
 ```sh
-curl -LO https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2
-tar xjf sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2
-cargo run --release -p locuazflow-cli -- transcribe \
-  --model sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8 mi-audio.wav
+# Descarga el modelo (comprueba el SHA-256); es el único comando que usa la red
+MODEL=$(cargo run -q --release -p locuazflow-cli -- models --download parakeet-tdt-0.6b-v3-int8)
+cargo run --release -p locuazflow-cli -- transcribe --model "$MODEL" mi-audio.wav
 ```
 
 ## Hoja de ruta

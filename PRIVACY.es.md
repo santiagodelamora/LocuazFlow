@@ -26,8 +26,13 @@ comprueba con el SHA-256 de ese catálogo antes de usarlo. También puedes
 descargar los modelos por tu cuenta e indicarle a la app dónde están; así las
 apps no hacen ninguna conexión.
 
-(El prototipo de la fase 0 no tiene código de descarga: los modelos se
-descargan a mano).
+El código de descarga está detrás de la feature de Cargo `download` de
+`locuazflow-models`. Envía un `GET` HTTPS simple con el agente de usuario
+`LocuazFlow` y nada más: ni identificadores ni cookies. Usa el almacén de
+certificados de tu sistema operativo y respeta la variable de entorno
+`HTTPS_PROXY`. Una compilación sin esa feature (por ejemplo
+`cargo build -p locuazflow-cli --no-default-features --features sherpa`)
+no contiene ningún código de red.
 
 ## Cómo comprobarlo
 
