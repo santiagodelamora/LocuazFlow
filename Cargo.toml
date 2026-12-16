@@ -28,16 +28,20 @@ locuazflow-text = { path = "crates/locuazflow-text" }
 locuazflow-models = { path = "crates/locuazflow-models" }
 
 anyhow = "1"
+bzip2 = "0.6"
 clap = { version = "4.6", features = ["derive"] }
 cpal = "0.18"
+dirs = "7"
 hound = "3.5"
 serde = { version = "1", features = ["derive"] }
 sha2 = "0.11"
 sherpa-onnx = { version = "2.0.4", default-features = false, features = ["static"] }
 slint = "1.19"
 slint-build = "1.19"
+tar = "0.4"
 thiserror = "2"
 toml = "0.9"
+ureq = { version = "3.6", default-features = false, features = ["rustls", "platform-verifier"] }
 whisper-rs = "0.16"
 
 [workspace.lints.rust]
