@@ -22,9 +22,16 @@ whisper-cpp = ["dep:whisper-rs"]
 [dependencies]
 locuazflow-core.workspace = true
 locuazflow-audio.workspace = true
-sherpa-onnx = { workspace = true, optional = true }
 thiserror.workspace = true
 whisper-rs = { workspace = true, optional = true }
+
+# sherpa-onnx ships static libraries for desktop targets, but only shared
+# ones (an xcframework / jniLibs) for iOS and Android.
+[target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
+sherpa-onnx = { workspace = true, optional = true, features = ["static"] }
+
+[target.'cfg(any(target_os = "ios", target_os = "android"))'.dependencies]
+sherpa-onnx = { workspace = true, optional = true, features = ["shared"] }
 
 [lints]
 workspace = true

@@ -8,6 +8,7 @@ members = [
     "crates/locuazflow-models",
     "apps/cli",
     "apps/desktop",
+    "apps/mobile",
 ]
 
 [workspace.package]
@@ -37,7 +38,9 @@ global-hotkey = "0.11"
 hound = "3.5"
 serde = { version = "1", features = ["derive"] }
 sha2 = "0.11"
-sherpa-onnx = { version = "2.0.4", default-features = false, features = ["static"] }
+# Link mode (static on desktop, shared on iOS/Android) is chosen per target
+# in crates/locuazflow-engine/Cargo.toml.
+sherpa-onnx = { version = "2.0.4", default-features = false }
 slint = "1.19"
 slint-build = "1.19"
 tar = "0.4"
