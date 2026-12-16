@@ -42,6 +42,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libasound2-dev
       - uses: Swatinem/rust-cache@v2
+      # A partial cache hit can restore sherpa-onnx-sys's build-script output
+      # without the prebuilt libraries it links against. Make the build
+      # script run again (it re-downloads the libraries).
+      - name: Reset sherpa-onnx build cache
+        shell: bash
+        run: rm -rf target/*/build/sherpa-onnx-sys-* target/*/.fingerprint/sherpa-onnx-sys-* target/sherpa-onnx-prebuilt
       - name: Clippy
         run: cargo clippy --workspace --all-targets --features locuazflow-cli/mic -- -D warnings
       - name: Tests

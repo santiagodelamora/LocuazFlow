@@ -82,6 +82,7 @@ impl ModelStore {
     }
 
     /// Scratch directory for downloads in progress.
+    #[cfg(feature = "download")]
     pub(crate) fn partial_dir(&self) -> PathBuf {
         self.root.join(".partial")
     }
