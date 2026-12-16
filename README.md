@@ -49,6 +49,7 @@ crates/
 apps/
   cli                 `locuazflow` prototype: transcribe, bench, record, models
   desktop             Slint desktop app
+  mobile              Slint phone app (iOS prototype; Android later)
 docs/adr/             architecture decision records
 ```
 

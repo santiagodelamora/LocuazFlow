@@ -2968,6 +2968,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "locuazflow-mobile"
+version = "0.0.1"
+dependencies = [
+ "locuazflow-audio",
+ "locuazflow-engine",
+ "locuazflow-text",
+ "slint",
+ "slint-build",
+]
+
+[[package]]
 name = "locuazflow-models"
 version = "0.0.1"
 dependencies = [

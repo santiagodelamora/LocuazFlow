@@ -1,0 +1,164 @@
+name: iOS
+
+# Builds the Slint mobile app for iOS on a macOS runner, runs it in the iOS
+# simulator with the Parakeet model, and uploads a screenshot. This is how
+# the iOS port is tested without a Mac of our own.
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "apps/mobile/**"
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/ios.yml"
+  pull_request:
+    branches: [stable, develop]
+    paths:
+      - "apps/mobile/**"
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    # Adds -o pipefail to the runner's default bash flags.
+    shell: bash
+
+env:
+  CARGO_TERM_COLOR: always
+  IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+  BUNDLE_ID: io.github.santiagodelamora.locuazflow
+  MODEL: sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8
+  MODEL_SHA256: a2bc508667e1016024d4a335627c1f3d866a0b9e70a2279fed299b18e756e3d1
+
+jobs:
+  simulator:
+    name: Build and run in the iOS simulator
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios-sim, aarch64-apple-ios
+      # rust-cache keeps Cargo's build outputs but wipes files elsewhere in
+      # target/, including sherpa-onnx's unpacked xcframework; bundle.sh
+      # notices and rebuilds sherpa-onnx-sys when that happens.
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Toolchain versions
+        run: |
+          sw_vers
+          xcodebuild -version
+          rustc --version
+          xcrun simctl list runtimes
+
+      - name: Build and bundle for the simulator
+        run: |
+          app="$(apps/mobile/ios/bundle.sh sim debug | tail -n 1)"
+          echo "APP=$app" >> "$GITHUB_ENV"
+          ls -la "$app" "$app/Frameworks"
+
+      - name: Build for a device (unsigned, compile and link check only)
+        run: apps/mobile/ios/bundle.sh device debug
+
+      - name: Cache the Parakeet model
+        id: model-cache
+        uses: actions/cache@v4
+        with:
+          path: models/${{ env.MODEL }}
+          key: model-${{ env.MODEL }}-${{ env.MODEL_SHA256 }}
+
+      - name: Download the Parakeet model
+        if: steps.model-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p models
+          curl -fsSL -o model.tar.bz2 \
+            "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$MODEL.tar.bz2"
+          echo "$MODEL_SHA256  model.tar.bz2" | shasum -a 256 -c
+          tar -xjf model.tar.bz2 -C models
+          rm model.tar.bz2
+          ls -la "models/$MODEL" "models/$MODEL/test_wavs"
+
+      - name: Boot a simulator
+        run: |
+          udid="$(xcrun simctl list devices available --json | jq -r '
+            [.devices | to_entries | sort_by(.key)[] | select(.key | test("iOS"))
+             | .value[] | select(.name | test("^iPhone"))] | last | .udid')"
+          echo "Using simulator $udid"
+          xcrun simctl list devices | grep "$udid"
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl status_bar "$udid" override --time 9:41 --batteryLevel 100 || true
+
+      - name: Install the app and copy the model into its Documents folder
+        run: |
+          xcrun simctl install "$UDID" "$APP"
+          data="$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data)"
+          mkdir -p "$data/Documents/models"
+          cp -R "models/$MODEL" "$data/Documents/models/"
+
+      - name: Launch, transcribe the test recording and take screenshots
+        run: |
+          mkdir -p out
+          xcrun simctl launch --terminate-running-process \
+            --stdout="$PWD/out/app-stdout.log" --stderr="$PWD/out/app-stderr.log" \
+            "$UDID" "$BUNDLE_ID"
+          sleep 8
+          xcrun simctl io "$UDID" screenshot out/ios-simulator-launch.png
+          for _ in $(seq 1 120); do
+            if grep -q "LOCUAZFLOW transcript\|LOCUAZFLOW error" out/app-stdout.log 2>/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          sleep 2
+          xcrun simctl io "$UDID" screenshot out/ios-simulator.png
+          echo "--- app stdout ---"; cat out/app-stdout.log || true
+          echo "--- app stderr ---"; cat out/app-stderr.log || true
+          grep -q "LOCUAZFLOW transcript" out/app-stdout.log
+
+      - name: Print small screenshots to the log
+        # For readers who can see the log but cannot download artifacts.
+        if: always()
+        run: |
+          for shot in out/ios-simulator-launch.png out/ios-simulator.png; do
+            [[ -f "$shot" ]] || continue
+            small="${shot%.png}-small.jpg"
+            sips -Z 1000 -s format jpeg -s formatOptions 70 "$shot" --out "$small" > /dev/null
+            echo "::group::$(basename "$small") (base64)"
+            echo "BEGIN $(basename "$small")"
+            base64 -i "$small" | fold -w 1000
+            echo "END $(basename "$small")"
+            echo "::endgroup::"
+          done
+
+      - name: Collect simulator logs
+        if: always()
+        run: |
+          mkdir -p out
+          [[ -n "${UDID:-}" ]] || exit 0
+          xcrun simctl spawn "$UDID" log show --last 10m --style compact \
+            --predicate 'process == "locuazflow-mobile"' > out/simulator-log.txt 2>&1 || true
+          cp ~/Library/Logs/DiagnosticReports/locuazflow* out/ 2>/dev/null || true
+          tail -n 50 out/simulator-log.txt || true
+
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator
+          path: out/
+          if-no-files-found: warn

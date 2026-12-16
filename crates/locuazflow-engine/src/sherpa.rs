@@ -93,6 +93,19 @@ impl SpeechEngine for SherpaEngine {
     }
 }
 
+/// Versions of the native sherpa-onnx and onnxruntime libraries this build
+/// is linked against, for example `sherpa-onnx 1.12.0, onnxruntime 1.17.1`.
+///
+/// Calling it proves the native library was found and loaded, which is
+/// useful on iOS and Android, where it is a separate shared library.
+pub fn native_versions() -> String {
+    format!(
+        "sherpa-onnx {}, onnxruntime {}",
+        sherpa_onnx::version(),
+        sherpa_onnx::onnxruntime_version()
+    )
+}
+
 fn base_config(options: &EngineOptions) -> OfflineRecognizerConfig {
     let mut config = OfflineRecognizerConfig::default();
     config.model_config.num_threads = i32::from(options.threads.max(1));
