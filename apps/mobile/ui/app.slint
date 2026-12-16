@@ -1,0 +1,105 @@
+// LocuazFlow mobile screen — phase 1 prototype.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import { ScrollView, Palette } from "std-widgets.slint";
+
+export component AppWindow inherits Window {
+    title: "LocuazFlow";
+    // Phone-sized when run on desktop; ignored on iOS and Android, where the
+    // window always fills the screen.
+    preferred-width: 390px;
+    preferred-height: 844px;
+    background: Palette.background;
+
+    in property <string> engine-info;
+    in property <string> transcript;
+    in property <string> status: @tr("Listo.");
+    in property <bool> busy: false;
+
+    VerticalLayout {
+        padding-top: root.safe-area-insets.top + 16px;
+        padding-bottom: root.safe-area-insets.bottom + 16px;
+        padding-left: root.safe-area-insets.left + 20px;
+        padding-right: root.safe-area-insets.right + 20px;
+        spacing: 16px;
+
+        Text {
+            text: "LocuazFlow";
+            font-size: 30px;
+            font-weight: 700;
+            color: Palette.foreground;
+        }
+
+        Text {
+            text: @tr("Dictado por voz 100% local. Nada sale de este teléfono.");
+            wrap: word-wrap;
+            color: Palette.foreground;
+        }
+
+        Rectangle {
+            border-radius: 12px;
+            background: Palette.alternate-background;
+            VerticalLayout {
+                padding: 12px;
+                spacing: 4px;
+                Text {
+                    text: @tr("Motor de voz enlazado");
+                    font-weight: 600;
+                    color: Palette.alternate-foreground;
+                }
+                Text {
+                    text: root.engine-info;
+                    wrap: word-wrap;
+                    color: Palette.alternate-foreground;
+                }
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: Palette.border;
+            ScrollView {
+                VerticalLayout {
+                    padding: 12px;
+                    Text {
+                        text: root.transcript == "" ? @tr("Aquí aparecerá el texto dictado.") : root.transcript;
+                        wrap: word-wrap;
+                        font-size: 20px;
+                        color: root.transcript == "" ? Palette.border : Palette.foreground;
+                    }
+                }
+            }
+        }
+
+        Text {
+            text: root.status;
+            wrap: word-wrap;
+            color: Palette.foreground;
+        }
+
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 88px;
+                height: 88px;
+                border-radius: self.width / 2;
+                background: root.busy ? Palette.border : Palette.accent-background;
+                Text {
+                    text: root.busy ? "…" : @tr("Dictar");
+                    font-size: 18px;
+                    font-weight: 600;
+                    color: Palette.accent-foreground;
+                }
+            }
+        }
+
+        Text {
+            text: @tr("Micrófono: próximamente");
+            horizontal-alignment: center;
+            font-size: 12px;
+            color: Palette.foreground;
+        }
+    }
+}
