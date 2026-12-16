@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 use locuazflow_audio::read_wav;
+use locuazflow_audio::segment::SegmentOptions;
 use locuazflow_engine::{EngineKind, EngineOptions, SpeechEngine};
 use locuazflow_models::Catalog;
 
@@ -97,7 +98,8 @@ fn main() -> Result<()> {
             for file in files {
                 let audio =
                     read_wav(&file).with_context(|| format!("reading {}", file.display()))?;
-                let t = engine.transcribe(&audio)?;
+                // Long files are cut at pauses into chunks of up to 20 s.
+                let t = engine.transcribe_segmented(&audio, &SegmentOptions::default())?;
                 let text = if raw {
                     t.text.clone()
                 } else {
