@@ -52,12 +52,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios-sim, aarch64-apple-ios
+      # rust-cache keeps Cargo's build outputs but wipes files elsewhere in
+      # target/, including sherpa-onnx's unpacked xcframework; bundle.sh
+      # notices and rebuilds sherpa-onnx-sys when that happens.
       - uses: Swatinem/rust-cache@v2
-        with:
-          # sherpa-onnx-sys unpacks its xcframework here and its cached build
-          # script output points at it, so it must be cached alongside.
-          key: sherpa-prebuilt
-          cache-directories: target/sherpa-onnx-prebuilt
 
       - name: Toolchain versions
         run: |

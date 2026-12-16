@@ -16,8 +16,8 @@ here="$root/apps/mobile/ios"
 bin=locuazflow-mobile
 
 case "$kind" in
-  sim) target=aarch64-apple-ios-sim; platform=iPhoneSimulator; slice=ios-arm64_x86_64-simulator ;;
-  device) target=aarch64-apple-ios; platform=iPhoneOS; slice=ios-arm64 ;;
+  sim) target=aarch64-apple-ios-sim; platform=iPhoneSimulator; slice=ios-arm64_x86_64-simulator; lib_dir=lib-sim ;;
+  device) target=aarch64-apple-ios; platform=iPhoneOS; slice=ios-arm64; lib_dir=lib ;;
   *) echo "usage: $0 [sim|device] [debug|release]" >&2; exit 2 ;;
 esac
 release_flag=""
@@ -25,6 +25,23 @@ release_flag=""
 
 export IPHONEOS_DEPLOYMENT_TARGET="${IPHONEOS_DEPLOYMENT_TARGET:-15.0}"
 target_dir="${CARGO_TARGET_DIR:-$root/target}"
+
+# sherpa-onnx-sys unpacks its xcframework under target/sherpa-onnx-prebuilt
+# and links against a symlink it creates there. If that is gone (the folder
+# was cleaned, or a CI cache kept only Cargo's own outputs), its cached build
+# script output points at nothing: clear what is left and make it run again.
+prebuilt="$target_dir/sherpa-onnx-prebuilt"
+have() { local f; for f in "$@"; do [[ -e "$f" ]] && return 0; done; return 1; }
+if ! have "$prebuilt"/*/"$lib_dir"/libsherpa-onnx-c-api.dylib; then
+  echo "sherpa-onnx libraries for $target missing; rebuilding sherpa-onnx-sys" >&2
+  if find "$prebuilt" -path "*/$slice/SherpaOnnxC.framework/SherpaOnnxC" -type f 2>/dev/null | grep -q .; then
+    rm -rf "$prebuilt"/*/"$lib_dir"   # an empty one would be taken as valid
+  else
+    rm -rf "$prebuilt"
+  fi
+  # shellcheck disable=SC2086
+  cargo clean -p sherpa-onnx-sys --target "$target" $release_flag >&2
+fi
 
 # shellcheck disable=SC2086 # empty on purpose for debug builds
 cargo build -p locuazflow-mobile --target "$target" $release_flag >&2
