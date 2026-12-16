@@ -1,0 +1,74 @@
+# LocuazFlow
+
+**Dictado por voz que nunca sale de tu dispositivo.** LocuazFlow convierte tu
+voz en texto en tu propia computadora o teléfono, con modelos de IA abiertos,
+sin nube, sin cuentas y sin telemetría. Está escrito en Rust y se distribuye
+bajo la licencia GPL-3.0-or-later.
+
+[Read in English](README.md)
+
+> **Estado: fase 0 (fundaciones).** Todavía no está listo para el uso diario.
+> El prototipo de línea de comandos ya transcribe español e inglés en local y
+> la app de escritorio es un esqueleto. Consulta la hoja de ruta abajo.
+
+## Por qué
+
+- **100% local.** El audio se procesa en el dispositivo. La única conexión de
+  red que harán las apps es la descarga de modelos que tú inicies, desde una
+  URL visible y verificada con SHA-256.
+- **Sin telemetría.** Ni analítica, ni reportes de errores automáticos, ni SDK
+  de terceros. La CI rechaza dependencias conocidas por enviar datos.
+- **Abierto.** GPL-3.0-or-later: cualquier fork también debe ser abierto.
+  [PRIVACY.md](PRIVACY.md) explica cómo comprobarlo tú mismo.
+
+## Plataformas
+
+| Plataforma | Interfaz | Estado |
+|---|---|---|
+| Windows, macOS, Linux | App de escritorio (Slint) | Esqueleto (fase 0); MVP en la fase 1 |
+| Android | App (Slint) + teclado del sistema (Kotlin) | Fase 3 |
+| iOS | App (Slint) + extensión de teclado (Swift) | Fase 4 |
+| Cualquiera | Prototipo `locuazflow` de línea de comandos | Funciona hoy |
+
+## Modelos
+
+El modelo por defecto es **Parakeet TDT 0.6B v3** (466 MB, 25 idiomas europeos,
+incluido el español, licencia CC-BY-4.0 de NVIDIA). También hay Whisper
+tiny, base y small en ONNX (licencia MIT de OpenAI), y archivos GGML/GGUF de
+Whisper mediante el backend opcional `whisper-cpp`. En una CPU de 4 núcleos
+sin GPU, Parakeet v3 transcribe español unas 16 veces más rápido que tiempo
+real ([resultados](docs/benchmarks/phase-0.md)).
+
+## Probar el prototipo
+
+Necesitas Rust 1.95 o superior (lo exige Slint 1.19). Los comandos están en el
+[README en inglés](README.md#try-the-prototype); en resumen:
+
+```sh
+curl -LO https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2
+tar xjf sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2
+cargo run --release -p locuazflow-cli -- transcribe \
+  --model sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8 mi-audio.wav
+```
+
+## Hoja de ruta
+
+| Fase | Objetivo | Meta para avanzar |
+|---|---|---|
+| 0 — Fundaciones | Repositorio, CI, archivos de comunidad, prototipo CLI | Español más rápido que tiempo real ✅ |
+| 1 — MVP escritorio | Atajo global → grabar → transcribir → pegar en cualquier app | v0.1 pública |
+| 2 — Escritorio 1.0 | Texto parcial en vivo, diccionario, comandos de voz, instaladores firmados | v1.0 estable |
+| 3 — Android | App de notas por voz + teclado del sistema; F-Droid | Uso diario en gama media |
+| 4 — iOS | App que graba + extensión de teclado | Las cuatro interfaces publicadas |
+| 5 — Extras | Modelos en streaming, más idiomas, LLM local opcional | Según la comunidad |
+
+## Contribuir
+
+Las contribuciones son bienvenidas, en español o en inglés. Empieza por
+[CONTRIBUTING.md](CONTRIBUTING.md) y el [Código de Conducta](CODE_OF_CONDUCT.md).
+
+## Licencia
+
+LocuazFlow es software libre bajo la GNU General Public License, versión 3 o
+posterior. Consulta [LICENSE](LICENSE). Los pesos de los modelos no forman
+parte del repositorio y conservan sus propias licencias.

@@ -1,0 +1,33 @@
+name: Bug / Error
+description: Something does not work as expected. / Algo no funciona como debería.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / ¿Qué pasó?
+      description: Include the exact command or steps, and any error message.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect? / ¿Qué esperabas?
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform / Plataforma
+      placeholder: "e.g. Windows 11, macOS 15 (M2), Ubuntu 24.04, Android 15"
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model / Modelo
+      placeholder: "e.g. parakeet-tdt-0.6b-v3-int8"
+  - type: input
+    id: version
+    attributes:
+      label: LocuazFlow version or commit

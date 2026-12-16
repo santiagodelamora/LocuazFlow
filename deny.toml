@@ -1,0 +1,61 @@
+# cargo-deny configuration: https://embarkstudios.github.io/cargo-deny/
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+yanked = "deny"
+ignore = [
+    # quick-xml 0.38 reaches us only through Slint's Linux accessibility stack
+    # (accesskit -> atspi -> zbus_xml), which parses D-Bus introspection XML
+    # from the local session bus, not untrusted network input. zbus_xml pins
+    # quick-xml ^0.38, so we cannot upgrade it ourselves. Remove these once
+    # zbus_xml moves to quick-xml >= 0.41.
+    { id = "RUSTSEC-2026-0194", reason = "transitive via Slint/accesskit; local D-Bus XML only; no fix available downstream" },
+    { id = "RUSTSEC-2026-0195", reason = "transitive via Slint/accesskit; local D-Bus XML only; no fix available downstream" },
+]
+
+[licenses]
+version = 2
+confidence-threshold = 0.9
+# Licences compatible with distributing LocuazFlow under GPL-3.0-or-later.
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "bzip2-1.0.6",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "GPL-3.0-only",
+    "GPL-3.0-or-later",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+# Crates whose purpose is sending usage or crash data off the device.
+# LocuazFlow promises no telemetry; adding any of these must fail CI.
+deny = [
+    { name = "sentry", reason = "crash reporting sends data off the device" },
+    { name = "sentry-core", reason = "crash reporting sends data off the device" },
+    { name = "bugsnag", reason = "crash reporting sends data off the device" },
+    { name = "opentelemetry-otlp", reason = "exports telemetry over the network" },
+    { name = "posthog-rs", reason = "product analytics" },
+    { name = "segment", reason = "product analytics" },
+    { name = "mixpanel-rs", reason = "product analytics" },
+    { name = "google-analytics", reason = "product analytics" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

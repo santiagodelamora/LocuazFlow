@@ -1,0 +1,21 @@
+name: Idea / Feature request
+description: Suggest an improvement. / Propón una mejora.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve? / ¿Qué problema resuelve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal / Propuesta
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy / Privacidad
+      options:
+        - label: This works without sending any data off the device. / Funciona sin enviar datos fuera del dispositivo.
+          required: true
