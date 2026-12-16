@@ -67,6 +67,11 @@ cargo run --release -p locuazflow-cli -- transcribe \
 Las contribuciones son bienvenidas, en español o en inglés. Empieza por
 [CONTRIBUTING.md](CONTRIBUTING.md) y el [Código de Conducta](CODE_OF_CONDUCT.md).
 
+Ramas: `stable` es la rama por defecto y solo recibe lanzamientos estables;
+`develop` es la rama de desarrollo. Cada característica o corrección va en su
+propia rama creada desde `develop` (por ejemplo `feat/atajo-global`), y su
+pull request apunta a `develop`, nunca directamente a `stable`.
+
 ## Licencia
 
 LocuazFlow es software libre bajo la GNU General Public License, versión 3 o

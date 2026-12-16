@@ -12,6 +12,7 @@
 
 ## Checklist
 
+- [ ] This pull request targets `develop` (not `stable`), unless it is a release
 - [ ] `cargo fmt`, `cargo clippy` and `cargo test` pass locally
 - [ ] Commits are signed off (`git commit -s`)
 - [ ] No new network access, analytics or telemetry
