@@ -34,18 +34,13 @@ impl ModelStore {
     /// | Windows | `%LOCALAPPDATA%\LocuazFlow\models`                    |
     ///
     /// `LOCUAZFLOW_MODELS_DIR` overrides it. Falls back to `./models` if the
-    /// OS reports no data directory.
+    /// environment names no home directory.
     pub fn default_root() -> PathBuf {
         if let Some(dir) = std::env::var_os(MODELS_DIR_ENV).filter(|d| !d.is_empty()) {
             return PathBuf::from(dir);
         }
-        let app = if cfg!(any(target_os = "macos", target_os = "windows")) {
-            "LocuazFlow"
-        } else {
-            "locuazflow"
-        };
-        dirs::data_local_dir()
-            .map(|d| d.join(app).join("models"))
+        locuazflow_core::paths::data_dir()
+            .map(|d| d.join("models"))
             .unwrap_or_else(|| PathBuf::from("models"))
     }
 
