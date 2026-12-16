@@ -127,6 +127,21 @@ jobs:
           echo "--- app stderr ---"; cat out/app-stderr.log || true
           grep -q "LOCUAZFLOW transcript" out/app-stdout.log
 
+      - name: Print small screenshots to the log
+        # For readers who can see the log but cannot download artifacts.
+        if: always()
+        run: |
+          for shot in out/ios-simulator-launch.png out/ios-simulator.png; do
+            [[ -f "$shot" ]] || continue
+            small="${shot%.png}-small.jpg"
+            sips -Z 1000 -s format jpeg -s formatOptions 70 "$shot" --out "$small" > /dev/null
+            echo "::group::$(basename "$small") (base64)"
+            echo "BEGIN $(basename "$small")"
+            base64 -i "$small" | fold -w 1000
+            echo "END $(basename "$small")"
+            echo "::endgroup::"
+          done
+
       - name: Collect simulator logs
         if: always()
         run: |
