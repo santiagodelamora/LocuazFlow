@@ -77,21 +77,19 @@ You need Rust 1.95 or newer (required by Slint 1.19). On Linux, the desktop app 
 `libasound2-dev`.
 
 ```sh
-# 1. Download and unpack a model (the CLI never downloads anything itself)
-curl -LO https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2
-cargo run -p locuazflow-cli -- models --verify parakeet-tdt-0.6b-v3-int8 sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2
-tar xjf sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2
+# 1. Download a model: fetches the catalog URL, checks its SHA-256 and
+#    unpacks it into your data directory (`models` lists where).
+#    This is the only command that uses the network; it prints the path.
+MODEL=$(cargo run -q --release -p locuazflow-cli -- models --download parakeet-tdt-0.6b-v3-int8)
 
 # 2. Transcribe a WAV file
-cargo run --release -p locuazflow-cli -- transcribe \
-  --model sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8 \
-  sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/test_wavs/es.wav
+cargo run --release -p locuazflow-cli -- transcribe --model "$MODEL" "$MODEL/test_wavs/es.wav"
 
 # 3. Record 10 s from your microphone, then transcribe it
 cargo run --release -p locuazflow-cli --features mic -- record --seconds 10 --out yo.wav
 
 # 4. Desktop skeleton
-LOCUAZFLOW_MODEL_DIR=$PWD/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8 \
+LOCUAZFLOW_MODEL_DIR="$MODEL" \
   cargo run --release -p locuazflow-desktop
 ```
 

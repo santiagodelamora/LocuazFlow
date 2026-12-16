@@ -2,7 +2,8 @@
 //!
 //! It exists to answer the phase-0 question: can each model transcribe
 //! Spanish on this machine faster than real time? Everything runs locally;
-//! the CLI never opens a network connection.
+//! the only command that opens a network connection is `models --download`,
+//! which fetches a catalog model and checks its SHA-256.
 
 use std::path::{Path, PathBuf};
 
@@ -11,7 +12,7 @@ use clap::{Parser, Subcommand};
 use locuazflow_audio::read_wav;
 use locuazflow_audio::segment::SegmentOptions;
 use locuazflow_engine::{EngineKind, EngineOptions, SpeechEngine};
-use locuazflow_models::Catalog;
+use locuazflow_models::{Catalog, ModelStore};
 
 #[derive(Parser)]
 #[command(
@@ -73,11 +74,20 @@ enum Command {
         #[arg(long, default_value = "grabacion.wav")]
         out: PathBuf,
     },
-    /// Show the bundled model catalog, or verify a downloaded file.
+    /// Show the bundled model catalog, download a model, or verify a file.
     Models {
         /// Verify `FILE` against the catalog hash of `ID`.
         #[arg(long, num_args = 2, value_names = ["ID", "FILE"])]
         verify: Option<Vec<String>>,
+        /// Download, verify and install the model `ID` (the only command that
+        /// uses the network).
+        #[cfg(feature = "download")]
+        #[arg(long, value_name = "ID", conflicts_with = "verify")]
+        download: Option<String>,
+        /// Models directory. Defaults to the per-user data directory, or
+        /// `LOCUAZFLOW_MODELS_DIR`.
+        #[arg(long)]
+        dir: Option<PathBuf>,
     },
 }
 
@@ -129,8 +139,21 @@ fn main() -> Result<()> {
             locuazflow_audio::write_wav(&out, &audio.to_engine_format())?;
             eprintln!("Guardado en {}", out.display());
         }
-        Command::Models { verify } => {
+        Command::Models {
+            verify,
+            #[cfg(feature = "download")]
+            download,
+            dir,
+        } => {
             let catalog = Catalog::bundled();
+            let store = dir.map_or_else(ModelStore::default_location, ModelStore::new);
+            #[cfg(feature = "download")]
+            if let Some(id) = download {
+                let entry = catalog.get(&id)?;
+                let path = download_model(entry, &store)?;
+                println!("{}", path.display());
+                return Ok(());
+            }
             if let Some(args) = verify {
                 let entry = catalog.get(&args[0])?;
                 let ok = locuazflow_models::verify(entry, &args[1])?;
@@ -146,15 +169,17 @@ fn main() -> Result<()> {
                     std::process::exit(1);
                 }
             } else {
-                println!("| id | motor | tamaño | licencia | idiomas |");
-                println!("|---|---|---|---|---|");
+                println!("Carpeta de modelos: {}\n", store.root().display());
+                println!("| id | motor | tamaño | licencia | instalado | idiomas |");
+                println!("|---|---|---|---|---|---|");
                 for m in &catalog.models {
                     println!(
-                        "| {} | {} | {} MB | {} | {} |",
+                        "| {} | {} | {} MB | {} | {} | {} |",
                         m.id,
                         m.engine,
                         m.size_mb,
                         m.license,
+                        if store.is_installed(m) { "sí" } else { "no" },
                         m.languages.join(", ")
                     );
                 }
@@ -162,6 +187,41 @@ fn main() -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Downloads `entry` into `store`, printing progress to stderr.
+#[cfg(feature = "download")]
+fn download_model(entry: &locuazflow_models::ModelEntry, store: &ModelStore) -> Result<PathBuf> {
+    use locuazflow_models::download::{Stage, install};
+    use std::io::Write;
+
+    eprintln!(
+        "Descargando {} ({} MB) de {}",
+        entry.name, entry.size_mb, entry.url
+    );
+    eprintln!("Licencia: {}", entry.license);
+    if let Some(credit) = &entry.attribution {
+        eprintln!("Atribución: {credit}");
+    }
+    let cancel = std::sync::atomic::AtomicBool::new(false);
+    let mut last_percent = None;
+    let path = install(entry, store, &cancel, |p| match p.stage {
+        Stage::Downloading => {
+            let percent = p.fraction().map(|f| (f * 100.0) as u32);
+            if percent != last_percent {
+                last_percent = percent;
+                eprint!(
+                    "\r  {:>4} MB {}",
+                    p.downloaded / 1_000_000,
+                    percent.map(|v| format!("({v} %)")).unwrap_or_default()
+                );
+                let _ = std::io::stderr().flush();
+            }
+        }
+        Stage::Unpacking => eprintln!("\n  Hash SHA-256 correcto. Descomprimiendo…"),
+    })?;
+    eprintln!("Instalado en {}", path.display());
+    Ok(path)
 }
 
 /// Finds models under `dir` and returns `(kind, path)` pairs in a stable order.

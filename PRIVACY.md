@@ -24,8 +24,13 @@ in [`models/catalog.toml`](models/catalog.toml), and the file is checked
 against the SHA-256 in that catalog before use. You can also download models
 yourself and point the app at them; then the apps make no connection at all.
 
-(The phase-0 prototype has no download code at all: you download models by
-hand.)
+The download code lives behind the `download` Cargo feature of
+`locuazflow-models`. It sends a plain HTTPS `GET` with the user agent
+`LocuazFlow` and nothing else: no identifiers, no cookies. It uses your
+operating system's certificate store and honours the `HTTPS_PROXY`
+environment variable. A build without the feature (for example
+`cargo build -p locuazflow-cli --no-default-features --features sherpa`)
+contains no network code at all.
 
 ## How to verify
 

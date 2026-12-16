@@ -1,16 +1,25 @@
 //! Model catalog and integrity checks for LocuazFlow.
 //!
 //! The catalog (`models/catalog.toml`) lists every model the apps can offer,
-//! with its download URL, SHA-256 and licence. This crate only reads the
-//! catalog and verifies files; it has no network code. Downloading, when it
-//! arrives, will be the only network access in the whole project and will
-//! always be started by the user.
+//! with its download URL, SHA-256 and licence. This crate reads the catalog,
+//! knows where models are installed ([`ModelStore`]) and verifies files.
+//!
+//! With the `download` feature it can also fetch a model ([`download`]).
+//! That is the only network access in the whole project, and it always
+//! starts from an explicit user action. Builds without the feature contain
+//! no network code at all.
 
 use std::io::Read;
 use std::path::Path;
 
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
+
+#[cfg(feature = "download")]
+pub mod download;
+mod store;
+
+pub use store::{MODELS_DIR_ENV, ModelStore};
 
 /// The catalog that ships with this build.
 pub const BUNDLED_CATALOG: &str = include_str!("../../../models/catalog.toml");
@@ -27,6 +36,23 @@ pub enum ModelError {
     /// No model has this identifier.
     #[error("unknown model `{0}`")]
     Unknown(String),
+    /// The download failed: no connection, HTTP error or interrupted.
+    #[error("download failed: {0}")]
+    Network(String),
+    /// The downloaded file is not the one the catalog describes.
+    #[error("downloaded file has SHA-256 {actual}, expected {expected}")]
+    HashMismatch {
+        /// Hash from the catalog.
+        expected: String,
+        /// Hash of what arrived.
+        actual: String,
+    },
+    /// The archive could not be unpacked.
+    #[error("could not unpack model: {0}")]
+    Archive(String),
+    /// The user cancelled the download.
+    #[error("download cancelled")]
+    Cancelled,
 }
 
 /// One downloadable model.
@@ -55,6 +81,27 @@ pub struct ModelEntry {
     /// Smallest device class it is recommended for: `mobile-low`,
     /// `mobile-high`, `desktop-low` or `desktop-high`.
     pub min_device: String,
+}
+
+impl ModelEntry {
+    /// Whether the download is a `.tar.bz2` archive to unpack.
+    pub fn is_archive(&self) -> bool {
+        self.url.ends_with(".tar.bz2")
+    }
+
+    /// Name of the installed directory (archives) or file (anything else).
+    pub fn install_name(&self) -> String {
+        match &self.unpacked_dir {
+            Some(dir) if self.is_archive() => dir.clone(),
+            _ => self
+                .url
+                .rsplit('/')
+                .next()
+                .filter(|n| !n.is_empty())
+                .unwrap_or(&self.id)
+                .to_owned(),
+        }
+    }
 }
 
 /// The parsed catalog.
@@ -125,7 +172,7 @@ pub fn verify(entry: &ModelEntry, path: impl AsRef<Path>) -> Result<bool, ModelE
     Ok(sha256_file(path)?.eq_ignore_ascii_case(&entry.sha256))
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     use std::fmt::Write;
     bytes
         .iter()
@@ -164,6 +211,9 @@ mod tests {
                 "{} engine",
                 m.id
             );
+            if m.is_archive() {
+                assert!(m.unpacked_dir.is_some(), "{} needs unpacked_dir", m.id);
+            }
             if m.license.starts_with("CC-BY") {
                 assert!(m.attribution.is_some(), "{} needs attribution", m.id);
             }
