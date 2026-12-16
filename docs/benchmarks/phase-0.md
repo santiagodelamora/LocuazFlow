@@ -1,5 +1,7 @@
 # Phase 0 benchmark — Spanish on CPU
 
+[Leer en español](phase-0.es.md)
+
 **Result: the phase-0 gate is met.** Every model transcribed Spanish faster
 than real time on a 4-core CPU with no GPU. Parakeet TDT 0.6B v3 was both the
 fastest (about 16× real time) and the most accurate, so it is the default.

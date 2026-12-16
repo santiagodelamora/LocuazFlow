@@ -2,11 +2,14 @@ name: Bug / Error
 description: Something does not work as expected. / Algo no funciona como debería.
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: English or Spanish are both fine. / Puedes escribir en español o en inglés.
   - type: textarea
     id: what
     attributes:
       label: What happened? / ¿Qué pasó?
-      description: Include the exact command or steps, and any error message.
+      description: Include the exact command or steps, and any error message. / Incluye el comando o los pasos exactos y cualquier mensaje de error.
     validations:
       required: true
   - type: textarea
@@ -19,15 +22,15 @@ body:
     id: platform
     attributes:
       label: Platform / Plataforma
-      placeholder: "e.g. Windows 11, macOS 15 (M2), Ubuntu 24.04, Android 15"
+      placeholder: "e.g. / p. ej. Windows 11, macOS 15 (M2), Ubuntu 24.04, Android 15"
     validations:
       required: true
   - type: input
     id: model
     attributes:
       label: Model / Modelo
-      placeholder: "e.g. parakeet-tdt-0.6b-v3-int8"
+      placeholder: "e.g. / p. ej. parakeet-tdt-0.6b-v3-int8"
   - type: input
     id: version
     attributes:
-      label: LocuazFlow version or commit
+      label: LocuazFlow version or commit / Versión o commit de LocuazFlow

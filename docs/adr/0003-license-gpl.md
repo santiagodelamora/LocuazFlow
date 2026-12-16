@@ -1,5 +1,7 @@
 # 0003 — Licence: GPL-3.0-or-later with DCO sign-off
 
+[Leer en español](0003-license-gpl.es.md)
+
 - Status: Accepted
 - Date: 2026-12-16
 

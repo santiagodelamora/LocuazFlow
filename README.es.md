@@ -19,7 +19,7 @@ bajo la licencia GPL-3.0-or-later.
 - **Sin telemetría.** Ni analítica, ni reportes de errores automáticos, ni SDK
   de terceros. La CI rechaza dependencias conocidas por enviar datos.
 - **Abierto.** GPL-3.0-or-later: cualquier fork también debe ser abierto.
-  [PRIVACY.md](PRIVACY.md) explica cómo comprobarlo tú mismo.
+  [PRIVACY.es.md](PRIVACY.es.md) explica cómo comprobarlo tú mismo.
 
 ## Plataformas
 
@@ -37,7 +37,7 @@ incluido el español, licencia CC-BY-4.0 de NVIDIA). También hay Whisper
 tiny, base y small en ONNX (licencia MIT de OpenAI), y archivos GGML/GGUF de
 Whisper mediante el backend opcional `whisper-cpp`. En una CPU de 4 núcleos
 sin GPU, Parakeet v3 transcribe español unas 16 veces más rápido que tiempo
-real ([resultados](docs/benchmarks/phase-0.md)).
+real ([resultados](docs/benchmarks/phase-0.es.md)).
 
 ## Probar el prototipo
 
@@ -64,8 +64,12 @@ cargo run --release -p locuazflow-cli -- transcribe \
 
 ## Contribuir
 
-Las contribuciones son bienvenidas, en español o en inglés. Empieza por
-[CONTRIBUTING.md](CONTRIBUTING.md) y el [Código de Conducta](CODE_OF_CONDUCT.md).
+Las contribuciones son bienvenidas, en español o en inglés: puedes abrir
+issues y pull requests en cualquiera de los dos idiomas. Empieza por la
+[guía para contribuir](CONTRIBUTING.es.md) y el
+[Código de Conducta](CODE_OF_CONDUCT.es.md). Las decisiones de arquitectura
+están en [`docs/adr/`](docs/adr/README.es.md). Para reportar un problema de
+seguridad, consulta [SECURITY.es.md](SECURITY.es.md).
 
 Ramas: `stable` es la rama por defecto y solo recibe lanzamientos estables;
 `develop` es la rama de desarrollo. Cada característica o corrección va en su

@@ -1,5 +1,7 @@
 # Architecture decision records
 
+[Leer en español](README.es.md)
+
 Each file records one decision: the context, what we chose, and what it
 costs. To change a decision, add a new ADR that supersedes the old one
 instead of rewriting history.
@@ -11,4 +13,5 @@ instead of rewriting history.
 | [0003](0003-license-gpl.md) | GPL-3.0-or-later, contributions under DCO | Accepted |
 
 Template: copy an existing ADR, give it the next number, and keep it under a
-page.
+page. You can write a new ADR in English or Spanish; the translation into the
+other language can follow in a separate pull request.

@@ -1,5 +1,7 @@
 # Privacy
 
+[Leer en español](PRIVACY.es.md)
+
 LocuazFlow is built so that your voice and your text stay on your device.
 
 ## What the apps do

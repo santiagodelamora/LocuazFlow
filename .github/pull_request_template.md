@@ -1,19 +1,23 @@
-## What does this change?
+<!--
+English or Spanish are both fine. / Puedes escribir en español o en inglés.
+-->
 
-<!-- One or two sentences. Spanish or English are both fine. -->
+## What does this change? / ¿Qué cambia?
 
-## Why?
+<!-- One or two sentences. / Una o dos frases. -->
 
-<!-- Link the issue it closes, e.g. "Closes #12". -->
+## Why? / ¿Por qué?
 
-## How was it tested?
+<!-- Link the issue it closes, e.g. "Closes #12". / Enlaza el issue que cierra, p. ej. "Closes #12". -->
 
-<!-- Commands you ran, platforms you tried, models used. -->
+## How was it tested? / ¿Cómo se probó?
 
-## Checklist
+<!-- Commands you ran, platforms you tried, models used. / Comandos que ejecutaste, plataformas y modelos que usaste. -->
 
-- [ ] This pull request targets `develop` (not `stable`), unless it is a release
-- [ ] `cargo fmt`, `cargo clippy` and `cargo test` pass locally
-- [ ] Commits are signed off (`git commit -s`)
-- [ ] No new network access, analytics or telemetry
-- [ ] Docs or ADR updated if behaviour or architecture changed
+## Checklist / Lista de comprobación
+
+- [ ] This pull request targets `develop` (not `stable`), unless it is a release / Este PR apunta a `develop` (no a `stable`), salvo que sea un lanzamiento
+- [ ] `cargo fmt`, `cargo clippy` and `cargo test` pass locally / `cargo fmt`, `cargo clippy` y `cargo test` pasan en local
+- [ ] Commits are signed off (`git commit -s`) / Los commits están firmados (`git commit -s`)
+- [ ] No new network access, analytics or telemetry / Sin nuevo acceso a la red, analítica ni telemetría
+- [ ] Docs or ADR updated if behaviour or architecture changed (English and/or Spanish) / Documentación o ADR actualizados si cambia el comportamiento o la arquitectura (en inglés y/o español)
