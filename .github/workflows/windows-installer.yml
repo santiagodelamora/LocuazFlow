@@ -1,0 +1,124 @@
+name: Windows installer
+
+# Builds the desktop app for Windows (x64) and packages it as an Inno Setup
+# installer plus a portable zip. Both are uploaded as workflow artifacts.
+# Pushing a `v*` tag also publishes them in a GitHub release (a prerelease
+# while the version is 0.x).
+
+on:
+  push:
+    branches: [develop]
+    tags: ["v*"]
+  pull_request:
+    branches: [stable, develop]
+    paths:
+      - "apps/desktop/**"
+      - "crates/**"
+      - "packaging/windows/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/windows-installer.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  TARGET: x86_64-pc-windows-msvc
+
+jobs:
+  installer:
+    name: Build installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ env.TARGET }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: windows-installer
+      # See ci.yml: a partial cache hit can leave sherpa-onnx-sys without its
+      # prebuilt libraries.
+      - name: Reset sherpa-onnx build cache
+        shell: bash
+        run: rm -rf target/*/build/sherpa-onnx-sys-* target/*/*/build/sherpa-onnx-sys-* target/*/.fingerprint/sherpa-onnx-sys-* target/*/*/.fingerprint/sherpa-onnx-sys-* target/sherpa-onnx-prebuilt
+
+      - name: Version
+        id: version
+        shell: bash
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 \
+            | python -c "import json,sys; print(next(p['version'] for p in json.load(sys.stdin)['packages'] if p['name']=='locuazflow-desktop'))")
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${version}-dev.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          fi
+
+      # sherpa-onnx's Windows libraries use the static CRT (/MT); link the
+      # Rust side the same way so the exe needs no Visual C++ redistributable.
+      # With an explicit --target these flags do not reach build scripts.
+      - name: Build
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo build --release --locked -p locuazflow-desktop --target ${{ env.TARGET }}
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --no-progress -y
+          }
+          "${env:ProgramFiles(x86)}\Inno Setup 6" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $v = "${{ steps.version.outputs.version }}"
+          $exe = "target\${{ env.TARGET }}\release\locuazflow-desktop.exe"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          iscc /Qp "/DAppVersion=$v" "/DSourceExe=$PWD\$exe" "/DOutputDir=$PWD\dist" packaging\windows\locuazflow.iss
+          New-Item -ItemType Directory -Force portable | Out-Null
+          Copy-Item $exe portable\
+          Copy-Item LICENSE portable\LICENSE.txt
+          Compress-Archive -Path portable\* -DestinationPath "dist\LocuazFlow-$v-windows-x64-portable.zip"
+          Get-ChildItem dist | Format-Table Name, Length
+
+      # Runners have no GPU or microphone: report problems, don't fail on them.
+      - name: Smoke test
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "target\${{ env.TARGET }}\release\locuazflow-desktop.exe" -PassThru
+          Start-Sleep -Seconds 10
+          if ($p.HasExited) { throw "The app exited early with code $($p.ExitCode)" }
+          Stop-Process -Id $p.Id
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LocuazFlow-${{ steps.version.outputs.version }}-windows-x64
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: installer
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          [[ "$GITHUB_REF_NAME" == v0.* ]] && prerelease="--prerelease"
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
+            --title "LocuazFlow $GITHUB_REF_NAME" --generate-notes $prerelease

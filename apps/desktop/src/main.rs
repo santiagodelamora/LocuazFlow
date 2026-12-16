@@ -7,6 +7,9 @@
 //! `locuazflow-desktop --toggle` starts or stops a dictation in the running
 //! instance (for desktops where global shortcuts are not available).
 
+// Release builds on Windows are GUI apps: no console window behind the UI.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
