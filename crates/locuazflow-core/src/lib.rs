@@ -5,6 +5,8 @@
 
 use serde::{Deserialize, Serialize};
 
+pub mod paths;
+
 /// The result of transcribing one piece of audio.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Transcript {
