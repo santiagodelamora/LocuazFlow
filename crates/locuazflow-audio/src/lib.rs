@@ -9,6 +9,8 @@ use std::path::Path;
 
 #[cfg(feature = "capture")]
 pub mod capture;
+#[cfg(feature = "capture")]
+pub mod feedback;
 pub mod segment;
 
 /// Sample rate every engine expects.

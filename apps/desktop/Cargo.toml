@@ -15,11 +15,17 @@ name = "locuazflow-desktop"
 path = "src/main.rs"
 
 [dependencies]
-locuazflow-audio.workspace = true
+arboard.workspace = true
+enigo.workspace = true
+global-hotkey.workspace = true
+locuazflow-audio = { workspace = true, features = ["capture"] }
 locuazflow-core.workspace = true
 locuazflow-engine = { workspace = true, features = ["sherpa"] }
+locuazflow-models = { workspace = true, features = ["download"] }
 locuazflow-text.workspace = true
+serde.workspace = true
 slint.workspace = true
+toml.workspace = true
 
 [build-dependencies]
 slint-build.workspace = true

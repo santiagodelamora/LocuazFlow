@@ -28,7 +28,7 @@ System packages (Linux, Debian/Ubuntu names):
 
 | Needed for | Packages |
 |---|---|
-| Desktop app (Slint) | `libfontconfig1-dev libxkbcommon-dev` |
+| Desktop app (Slint) | `libfontconfig1-dev libxkbcommon-dev libasound2-dev` |
 | Microphone (`--features mic`) | `libasound2-dev` |
 | whisper.cpp backend (`--features whisper-cpp`) | `cmake`, a C++ compiler |
 
