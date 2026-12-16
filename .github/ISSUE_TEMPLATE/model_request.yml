@@ -1,0 +1,37 @@
+name: Model / Modelo
+description: Propose adding a speech model to the catalog. / Propón un modelo para el catálogo.
+labels: [model]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Model name / Nombre del modelo
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Download URL
+    validations:
+      required: true
+  - type: input
+    id: sha256
+    attributes:
+      label: SHA-256 of the download
+    validations:
+      required: true
+  - type: input
+    id: license
+    attributes:
+      label: Licence of the weights (SPDX) / Licencia de los pesos
+    validations:
+      required: true
+  - type: input
+    id: languages
+    attributes:
+      label: Languages / Idiomas
+  - type: textarea
+    id: bench
+    attributes:
+      label: "`locuazflow bench` output (optional) / Resultado de `locuazflow bench`"
+      render: markdown

@@ -1,0 +1,88 @@
+// LocuazFlow desktop window — phase 0 skeleton.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import { Button, LineEdit, TextEdit, VerticalBox, HorizontalBox } from "std-widgets.slint";
+
+export component AppWindow inherits Window {
+    title: "LocuazFlow";
+    preferred-width: 640px;
+    preferred-height: 460px;
+
+    in-out property <string> model-dir;
+    in-out property <string> wav-path;
+    in-out property <string> transcript;
+    in-out property <string> status: @tr("Listo. Todo se procesa en este equipo.");
+    in-out property <bool> busy: false;
+
+    callback transcribe();
+
+    VerticalBox {
+        Text {
+            text: "LocuazFlow";
+            font-size: 22px;
+            font-weight: 700;
+        }
+        Text {
+            text: @tr("Dictado por voz 100% local. Prototipo de la fase 0: transcribe un archivo WAV.");
+            wrap: word-wrap;
+        }
+
+        HorizontalBox {
+            padding: 0;
+            Text {
+                text: @tr("Modelo");
+                min-width: 90px;
+                vertical-alignment: center;
+            }
+            LineEdit {
+                text <=> root.model-dir;
+                placeholder-text: @tr("Carpeta del modelo (p. ej. Parakeet v3)");
+            }
+        }
+
+        HorizontalBox {
+            padding: 0;
+            Text {
+                text: @tr("Audio WAV");
+                min-width: 90px;
+                vertical-alignment: center;
+            }
+            LineEdit {
+                text <=> root.wav-path;
+                placeholder-text: @tr("Ruta del archivo .wav");
+            }
+        }
+
+        HorizontalBox {
+            padding: 0;
+            alignment: start;
+            Button {
+                text: root.busy ? @tr("Transcribiendo…") : @tr("Transcribir");
+                primary: true;
+                enabled: !root.busy && root.model-dir != "" && root.wav-path != "";
+                clicked => {
+                    root.transcribe();
+                }
+            }
+            Button {
+                text: @tr("Copiar texto");
+                enabled: root.transcript != "";
+                clicked => {
+                    output.select-all();
+                    output.copy();
+                }
+            }
+        }
+
+        output := TextEdit {
+            text <=> root.transcript;
+            wrap: word-wrap;
+            vertical-stretch: 1;
+        }
+
+        Text {
+            text: root.status;
+            wrap: word-wrap;
+        }
+    }
+}

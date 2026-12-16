@@ -1,0 +1,33 @@
+[package]
+name = "locuazflow-cli"
+description = "Command-line prototype for LocuazFlow: transcribe and benchmark local models."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "locuazflow"
+path = "src/main.rs"
+
+[features]
+default = ["sherpa"]
+sherpa = ["locuazflow-engine/sherpa"]
+whisper-cpp = ["locuazflow-engine/whisper-cpp"]
+# Record from the microphone (needs ALSA headers on Linux).
+mic = ["locuazflow-audio/capture"]
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+locuazflow-audio.workspace = true
+locuazflow-core.workspace = true
+locuazflow-engine.workspace = true
+locuazflow-models.workspace = true
+locuazflow-text.workspace = true
+
+[lints]
+workspace = true
