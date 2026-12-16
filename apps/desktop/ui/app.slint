@@ -1,88 +1,349 @@
-// LocuazFlow desktop window — phase 0 skeleton.
+// LocuazFlow desktop window.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { Button, LineEdit, TextEdit, VerticalBox, HorizontalBox } from "std-widgets.slint";
+import {
+    Button, CheckBox, ComboBox, LineEdit, ListView, Palette, ProgressIndicator,
+    TabWidget, TextEdit, VerticalBox, HorizontalBox, GroupBox,
+} from "std-widgets.slint";
+
+/// One model of the catalog, as shown in the Models tab.
+export struct ModelRow {
+    id: string,
+    name: string,
+    details: string,
+    license: string,
+    installed: bool,
+    active: bool,
+    downloading: bool,
+    // 0..1, or -1 when the size is unknown.
+    progress: float,
+    progress-text: string,
+}
+
+/// Where the dictation is. Mirrors `locuazflow_core::DictationState`.
+export enum Phase { idle, loading, recording, transcribing, failed }
+
+component LevelMeter inherits Rectangle {
+    in property <float> level;
+    height: 8px;
+    border-radius: 4px;
+    background: Palette.alternate-background;
+    Rectangle {
+        x: 0;
+        width: parent.width * min(1.0, root.level * 6);
+        border-radius: 4px;
+        background: #2e9d5b;
+        animate width { duration: 60ms; }
+    }
+}
+
+component DictationTab inherits VerticalBox {
+    in property <Phase> phase;
+    in property <float> level;
+    in property <string> hotkey-label;
+    in property <string> model-name;
+    in-out property <string> transcript;
+    callback toggle-dictation();
+    callback copy-transcript();
+
+    HorizontalBox {
+        padding: 0;
+        alignment: start;
+        Button {
+            text: root.phase == Phase.recording ? @tr("Detener y transcribir") : @tr("Dictar");
+            primary: true;
+            enabled: root.phase == Phase.idle || root.phase == Phase.recording || root.phase == Phase.failed;
+            clicked => { root.toggle-dictation(); }
+        }
+        Button {
+            text: @tr("Copiar texto");
+            enabled: root.transcript != "";
+            clicked => { root.copy-transcript(); }
+        }
+        Text {
+            vertical-alignment: center;
+            text: @tr("Atajo global: {}", root.hotkey-label);
+            color: Palette.foreground.transparentize(0.3);
+        }
+    }
+
+    LevelMeter {
+        level: root.phase == Phase.recording ? root.level : 0;
+    }
+
+    TextEdit {
+        text <=> root.transcript;
+        wrap: word-wrap;
+        vertical-stretch: 1;
+        placeholder-text: @tr("Pulsa el atajo en cualquier app, habla y vuelve a pulsarlo: el texto aparece donde está el cursor.");
+    }
+
+    Text {
+        text: @tr("Modelo: {}. Todo se procesa en este equipo.", root.model-name);
+        wrap: word-wrap;
+        font-size: 11px;
+        color: Palette.foreground.transparentize(0.4);
+    }
+}
+
+component ModelsTab inherits VerticalBox {
+    in property <[ModelRow]> models;
+    in property <string> models-dir;
+    callback download(string);
+    callback cancel-download(string);
+    callback remove-model(string);
+    callback select-model(string);
+
+    Text {
+        text: @tr("Descargar un modelo es la única conexión a internet de LocuazFlow. El archivo se comprueba con su hash SHA-256 antes de usarlo.");
+        wrap: word-wrap;
+    }
+
+    ListView {
+        vertical-stretch: 1;
+        for model in root.models: Rectangle {
+            height: row.preferred-height + 12px;
+            border-width: 1px;
+            border-radius: 6px;
+            border-color: model.active ? #2e9d5b : Palette.border;
+            row := VerticalLayout {
+                padding: 8px;
+                spacing: 4px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: model.active ? model.name + "  ✓ " + @tr("en uso") : model.name;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    if !model.installed && !model.downloading: Button {
+                        text: @tr("Descargar");
+                        clicked => { root.download(model.id); }
+                    }
+                    if model.downloading: Button {
+                        text: @tr("Cancelar");
+                        clicked => { root.cancel-download(model.id); }
+                    }
+                    if model.installed && !model.active: Button {
+                        text: @tr("Usar");
+                        primary: true;
+                        clicked => { root.select-model(model.id); }
+                    }
+                    if model.installed && !model.active: Button {
+                        text: @tr("Borrar");
+                        clicked => { root.remove-model(model.id); }
+                    }
+                }
+                Text {
+                    text: model.details;
+                    wrap: word-wrap;
+                    font-size: 12px;
+                }
+                Text {
+                    text: model.license;
+                    wrap: word-wrap;
+                    font-size: 11px;
+                    color: Palette.foreground.transparentize(0.4);
+                }
+                if model.downloading: HorizontalLayout {
+                    spacing: 8px;
+                    ProgressIndicator {
+                        progress: max(0, model.progress);
+                        indeterminate: model.progress < 0;
+                        horizontal-stretch: 1;
+                    }
+                    Text {
+                        text: model.progress-text;
+                        font-size: 11px;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+
+    Text {
+        text: @tr("Carpeta: {}", root.models-dir);
+        wrap: word-wrap;
+        font-size: 11px;
+        color: Palette.foreground.transparentize(0.4);
+    }
+}
+
+component SettingsTab inherits VerticalBox {
+    in-out property <string> hotkey-text;
+    in-out property <int> mode-index;
+    in-out property <int> insert-index;
+    in-out property <int> language-index;
+    in-out property <bool> voice-commands;
+    in-out property <bool> sounds;
+    in property <string> platform-note;
+    callback apply-hotkey(string);
+    callback settings-changed();
+
+    GroupBox {
+        title: @tr("Atajo global");
+        VerticalLayout {
+            spacing: 6px;
+            HorizontalLayout {
+                spacing: 8px;
+                hotkey-edit := LineEdit {
+                    text: root.hotkey-text;
+                    placeholder-text: "Ctrl+Alt+Space";
+                    accepted(text) => { root.apply-hotkey(text); }
+                }
+                Button {
+                    text: @tr("Aplicar");
+                    clicked => { root.apply-hotkey(hotkey-edit.text); }
+                }
+            }
+            Text {
+                text: @tr("Ejemplos: Ctrl+Alt+Space, Alt+Shift+D, Super+H, F9. En macOS, Cmd = Super.");
+                wrap: word-wrap;
+                font-size: 11px;
+            }
+            Text { text: @tr("Modo"); font-size: 12px; }
+            ComboBox {
+                model: [@tr("Pulsar para empezar, pulsar otra vez para terminar"), @tr("Mantener pulsado mientras hablas")];
+                current-index <=> root.mode-index;
+                selected => { root.settings-changed(); }
+            }
+        }
+    }
+
+    GroupBox {
+        title: @tr("Texto");
+        VerticalLayout {
+            spacing: 6px;
+            Text { text: @tr("Al terminar"); font-size: 12px; }
+            ComboBox {
+                model: [@tr("Pegar en la app activa (recomendado)"), @tr("Escribir tecla a tecla"), @tr("Solo copiar al portapapeles")];
+                current-index <=> root.insert-index;
+                selected => { root.settings-changed(); }
+            }
+            Text { text: @tr("Idioma (solo Whisper; Parakeet lo detecta solo)"); font-size: 12px; }
+            ComboBox {
+                model: [@tr("Español"), @tr("Inglés"), @tr("Detectar idioma")];
+                current-index <=> root.language-index;
+                selected => { root.settings-changed(); }
+            }
+            CheckBox {
+                text: @tr("Comandos de voz (\"nueva línea\", \"punto y aparte\")");
+                checked <=> root.voice-commands;
+                toggled => { root.settings-changed(); }
+            }
+            CheckBox {
+                text: @tr("Sonido al empezar y terminar de grabar");
+                checked <=> root.sounds;
+                toggled => { root.settings-changed(); }
+            }
+        }
+    }
+
+    if root.platform-note != "": Text {
+        text: root.platform-note;
+        wrap: word-wrap;
+        font-size: 12px;
+    }
+
+    Rectangle { vertical-stretch: 1; }
+}
 
 export component AppWindow inherits Window {
     title: "LocuazFlow";
-    preferred-width: 640px;
-    preferred-height: 460px;
+    preferred-width: 680px;
+    preferred-height: 520px;
+    min-width: 480px;
+    min-height: 400px;
 
-    in-out property <string> model-dir;
-    in-out property <string> wav-path;
+    // Dictation
+    in property <Phase> phase: Phase.idle;
+    in property <float> level;
+    in property <string> hotkey-label;
+    in property <string> model-name: @tr("ninguno");
+    in property <string> status: @tr("Listo.");
     in-out property <string> transcript;
-    in-out property <string> status: @tr("Listo. Todo se procesa en este equipo.");
-    in-out property <bool> busy: false;
+    callback toggle-dictation();
+    callback copy-transcript();
 
-    callback transcribe();
+    // Global shortcut and single-instance messages, raised from Rust.
+    callback hotkey-pressed();
+    callback hotkey-released();
+    callback external-toggle();
 
-    VerticalBox {
-        Text {
-            text: "LocuazFlow";
-            font-size: 22px;
-            font-weight: 700;
-        }
-        Text {
-            text: @tr("Dictado por voz 100% local. Prototipo de la fase 0: transcribe un archivo WAV.");
-            wrap: word-wrap;
-        }
+    // Models
+    in property <[ModelRow]> models;
+    in property <string> models-dir;
+    in-out property <int> current-tab;
+    callback download(string);
+    callback cancel-download(string);
+    callback remove-model(string);
+    callback select-model(string);
 
-        HorizontalBox {
-            padding: 0;
-            Text {
-                text: @tr("Modelo");
-                min-width: 90px;
-                vertical-alignment: center;
-            }
-            LineEdit {
-                text <=> root.model-dir;
-                placeholder-text: @tr("Carpeta del modelo (p. ej. Parakeet v3)");
-            }
-        }
+    // Settings
+    in-out property <string> hotkey-text;
+    in-out property <int> mode-index;
+    in-out property <int> insert-index;
+    in-out property <int> language-index;
+    in-out property <bool> voice-commands: true;
+    in-out property <bool> sounds: true;
+    in property <string> platform-note;
+    callback apply-hotkey(string);
+    callback settings-changed();
 
-        HorizontalBox {
-            padding: 0;
-            Text {
-                text: @tr("Audio WAV");
-                min-width: 90px;
-                vertical-alignment: center;
-            }
-            LineEdit {
-                text <=> root.wav-path;
-                placeholder-text: @tr("Ruta del archivo .wav");
-            }
-        }
-
-        HorizontalBox {
-            padding: 0;
-            alignment: start;
-            Button {
-                text: root.busy ? @tr("Transcribiendo…") : @tr("Transcribir");
-                primary: true;
-                enabled: !root.busy && root.model-dir != "" && root.wav-path != "";
-                clicked => {
-                    root.transcribe();
-                }
-            }
-            Button {
-                text: @tr("Copiar texto");
-                enabled: root.transcript != "";
-                clicked => {
-                    output.select-all();
-                    output.copy();
-                }
-            }
-        }
-
-        output := TextEdit {
-            text <=> root.transcript;
-            wrap: word-wrap;
+    VerticalLayout {
+        TabWidget {
             vertical-stretch: 1;
+            current-index <=> root.current-tab;
+            Tab {
+                title: @tr("Dictado");
+                DictationTab {
+                    phase: root.phase;
+                    level: root.level;
+                    hotkey-label: root.hotkey-label;
+                    model-name: root.model-name;
+                    transcript <=> root.transcript;
+                    toggle-dictation => { root.toggle-dictation(); }
+                    copy-transcript => { root.copy-transcript(); }
+                }
+            }
+            Tab {
+                title: @tr("Modelos");
+                ModelsTab {
+                    models: root.models;
+                    models-dir: root.models-dir;
+                    download(id) => { root.download(id); }
+                    cancel-download(id) => { root.cancel-download(id); }
+                    remove-model(id) => { root.remove-model(id); }
+                    select-model(id) => { root.select-model(id); }
+                }
+            }
+            Tab {
+                title: @tr("Ajustes");
+                SettingsTab {
+                    hotkey-text <=> root.hotkey-text;
+                    mode-index <=> root.mode-index;
+                    insert-index <=> root.insert-index;
+                    language-index <=> root.language-index;
+                    voice-commands <=> root.voice-commands;
+                    sounds <=> root.sounds;
+                    platform-note: root.platform-note;
+                    apply-hotkey(text) => { root.apply-hotkey(text); }
+                    settings-changed => { root.settings-changed(); }
+                }
+            }
         }
-
-        Text {
-            text: root.status;
-            wrap: word-wrap;
+        // Status line, shared by every tab.
+        HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            padding-bottom: 8px;
+            Text {
+                text: root.status;
+                wrap: word-wrap;
+                color: root.phase == Phase.failed ? #c0392b : Palette.foreground;
+            }
         }
     }
 }

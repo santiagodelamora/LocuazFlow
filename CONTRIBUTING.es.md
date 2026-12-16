@@ -31,7 +31,7 @@ Paquetes del sistema (Linux, nombres de Debian/Ubuntu):
 
 | Necesario para | Paquetes |
 |---|---|
-| App de escritorio (Slint) | `libfontconfig1-dev libxkbcommon-dev` |
+| App de escritorio (Slint) | `libfontconfig1-dev libxkbcommon-dev libasound2-dev` |
 | Micrófono (`--features mic`) | `libasound2-dev` |
 | Backend whisper.cpp (`--features whisper-cpp`) | `cmake`, un compilador de C++ |
 

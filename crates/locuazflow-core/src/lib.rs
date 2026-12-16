@@ -100,6 +100,10 @@ pub struct Settings {
     /// Identifier of the model in `models/catalog.toml`.
     pub model_id: String,
     /// Preferred language code, or `None` to let the model decide.
+    ///
+    /// Stored as `"auto"` when `None`, because TOML has no null and a
+    /// missing key means "use the default" (Spanish).
+    #[serde(with = "language_serde")]
     pub language: Option<String>,
     /// Turn spoken commands such as "nueva línea" into formatting.
     pub voice_commands: bool,
@@ -115,6 +119,21 @@ impl Default for Settings {
             voice_commands: true,
             threads: 4,
         }
+    }
+}
+
+mod language_serde {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    const AUTO: &str = "auto";
+
+    pub fn serialize<S: Serializer>(value: &Option<String>, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(value.as_deref().unwrap_or(AUTO))
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+        let value = Option::<String>::deserialize(d)?;
+        Ok(value.filter(|v| !v.is_empty() && v != AUTO))
     }
 }
 

@@ -7,9 +7,12 @@ bajo la licencia GPL-3.0-or-later.
 
 [Read in English](README.md)
 
-> **Estado: fase 0 (fundaciones).** Todavía no está listo para el uso diario.
-> El prototipo de línea de comandos ya transcribe español e inglés en local y
-> la app de escritorio es un esqueleto. Consulta la hoja de ruta abajo.
+> **Estado: fase 1 (MVP de escritorio).** La app de escritorio dicta en
+> cualquier app con un atajo global y descarga sus propios modelos. Todavía
+> no hay instaladores: compílala desde el código. Consulta la hoja de ruta
+> abajo.
+
+![App de escritorio de LocuazFlow tras dictar en español sin conexión](docs/images/desktop-phase1.png)
 
 ## Por qué
 
@@ -25,7 +28,7 @@ bajo la licencia GPL-3.0-or-later.
 
 | Plataforma | Interfaz | Estado |
 |---|---|---|
-| Windows, macOS, Linux | App de escritorio (Slint) | Esqueleto (fase 0); MVP en la fase 1 |
+| Windows, macOS, Linux | App de escritorio (Slint) | MVP: atajo, pegado y descarga de modelos ([guía](docs/desktop.es.md)) |
 | Android | App (Slint) + teclado del sistema (Kotlin) | Fase 3 |
 | iOS | App (Slint) + extensión de teclado (Swift) | Fase 4 |
 | Cualquiera | Prototipo `locuazflow` de línea de comandos | Funciona hoy |
@@ -48,6 +51,10 @@ Necesitas Rust 1.95 o superior (lo exige Slint 1.19). Los comandos están en el
 # Descarga el modelo (comprueba el SHA-256); es el único comando que usa la red
 MODEL=$(cargo run -q --release -p locuazflow-cli -- models --download parakeet-tdt-0.6b-v3-int8)
 cargo run --release -p locuazflow-cli -- transcribe --model "$MODEL" mi-audio.wav
+
+# App de escritorio: descarga un modelo en la pestaña Modelos y pulsa
+# Ctrl+Alt+Espacio (Opción+Espacio en macOS) en cualquier app
+cargo run --release -p locuazflow-desktop
 ```
 
 ## Hoja de ruta

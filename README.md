@@ -7,11 +7,11 @@ GPL-3.0-or-later.
 
 [Leer en español](README.es.md)
 
-> **Status: phase 0 (foundations).** Nothing here is ready for daily use
-> yet. The command-line prototype already transcribes Spanish and English
-> locally, and the desktop app is a skeleton. See the [roadmap](#roadmap).
+> **Status: phase 1 (desktop MVP).** The desktop app dictates into any app
+> with a global shortcut and downloads its own models. There are no
+> installers yet: build it from source. See the [roadmap](#roadmap).
 
-![LocuazFlow desktop skeleton transcribing Spanish offline](docs/images/desktop-phase0.png)
+![LocuazFlow desktop app after dictating Spanish offline](docs/images/desktop-phase1.png)
 
 ## Why
 
@@ -30,7 +30,7 @@ microphone, the model and the text on the device:
 
 | Platform | Front end | Status |
 |---|---|---|
-| Windows, macOS, Linux | Desktop app (Slint) | Skeleton (phase 0), MVP in phase 1 |
+| Windows, macOS, Linux | Desktop app (Slint) | MVP: shortcut, paste, model downloads ([guide](docs/desktop.md)) |
 | Android | App (Slint) + system keyboard (Kotlin) | Phase 3 |
 | iOS | App (Slint) + keyboard extension (Swift) | Phase 4 |
 | Any | `locuazflow` command-line prototype | Works today |
@@ -71,9 +71,9 @@ with no GPU, Parakeet v3 transcribes Spanish about 16× faster than real time.
 
 ## Try the prototype
 
-You need Rust 1.95 or newer (required by Slint 1.19). On Linux, the desktop app also needs
-`libfontconfig1-dev` and `libxkbcommon-dev`, and microphone capture needs
-`libasound2-dev`.
+You need Rust 1.95 or newer (required by Slint 1.19). On Linux, the desktop
+app and microphone capture also need `libfontconfig1-dev`, `libxkbcommon-dev`
+and `libasound2-dev`.
 
 ```sh
 # 1. Download a model: fetches the catalog URL, checks its SHA-256 and
@@ -87,9 +87,9 @@ cargo run --release -p locuazflow-cli -- transcribe --model "$MODEL" "$MODEL/tes
 # 3. Record 10 s from your microphone, then transcribe it
 cargo run --release -p locuazflow-cli --features mic -- record --seconds 10 --out yo.wav
 
-# 4. Desktop skeleton
-LOCUAZFLOW_MODEL_DIR="$MODEL" \
-  cargo run --release -p locuazflow-desktop
+# 4. Desktop app: download a model in the Models tab, then press
+#    Ctrl+Alt+Space (Option+Space on macOS) in any app, speak, press again.
+cargo run --release -p locuazflow-desktop
 ```
 
 The first build downloads sherpa-onnx's prebuilt static libraries from its
