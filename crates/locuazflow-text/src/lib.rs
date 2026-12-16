@@ -5,6 +5,8 @@
 //! tidies spacing and capitalisation. It is pure string processing, so it
 //! behaves the same on every platform.
 
+pub mod wer;
+
 /// What post-processing to apply.
 #[derive(Clone, Debug)]
 pub struct Options {

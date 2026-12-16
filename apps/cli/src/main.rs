@@ -60,7 +60,14 @@ enum Command {
         /// CPU threads.
         #[arg(long, default_value_t = 4)]
         threads: u16,
-        /// WAV files to transcribe.
+        /// Only run models whose directory or file name contains this text.
+        #[arg(long)]
+        only: Option<String>,
+        /// Leave the transcripts out of the table.
+        #[arg(long)]
+        no_text: bool,
+        /// WAV files to transcribe. A `.txt` file with the same name, if
+        /// present, is the reference text used to compute the WER.
         #[arg(required = true)]
         files: Vec<PathBuf>,
     },
@@ -130,8 +137,19 @@ fn main() -> Result<()> {
             models_dir,
             language,
             threads,
+            only,
+            no_text,
             files,
-        } => bench(&models_dir, &language, threads, &files)?,
+        } => bench(
+            &models_dir,
+            &BenchOptions {
+                language,
+                threads,
+                only,
+                show_text: !no_text,
+            },
+            &files,
+        )?,
         #[cfg(feature = "mic")]
         Command::Record { seconds, out } => {
             eprintln!("Grabando {seconds} s del micrófono predeterminado…");
@@ -248,56 +266,130 @@ fn discover_models(dir: &Path) -> Result<Vec<(EngineKind, PathBuf)>> {
     Ok(found)
 }
 
-fn bench(models_dir: &Path, language: &str, threads: u16, files: &[PathBuf]) -> Result<()> {
-    let models = discover_models(models_dir)?;
+struct BenchOptions {
+    language: String,
+    threads: u16,
+    only: Option<String>,
+    show_text: bool,
+}
+
+struct Clip {
+    name: String,
+    audio: locuazflow_audio::AudioBuffer,
+    reference: Option<String>,
+}
+
+/// Runs every model over every clip, the way the desktop app does
+/// (silence trimmed, long audio cut at pauses), and prints Markdown tables:
+/// one row per clip, then one summary row per model.
+fn bench(models_dir: &Path, options: &BenchOptions, files: &[PathBuf]) -> Result<()> {
+    let mut models = discover_models(models_dir)?;
+    if let Some(only) = &options.only {
+        models.retain(|(_, path)| path.to_string_lossy().contains(only.as_str()));
+    }
     if models.is_empty() {
         bail!("no models found in {}", models_dir.display());
     }
     let clips = files
         .iter()
         .map(|f| {
-            Ok((
-                f,
-                read_wav(f).with_context(|| format!("reading {}", f.display()))?,
-            ))
+            let audio = read_wav(f).with_context(|| format!("reading {}", f.display()))?;
+            let reference = std::fs::read_to_string(f.with_extension("txt")).ok();
+            let name = f
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            Ok(Clip {
+                name,
+                audio,
+                reference,
+            })
         })
         .collect::<Result<Vec<_>>>()?;
+    let segment = SegmentOptions::default();
 
-    println!("| Modelo | Archivo | Audio (s) | Carga (s) | Proceso (s) | RTF | Texto |");
-    println!("|---|---|---|---|---|---|---|");
+    let text_header = if options.show_text { " Texto |" } else { "" };
+    let text_rule = if options.show_text { "---|" } else { "" };
+    println!("| Modelo | Archivo | Audio (s) | Carga (s) | Proceso (s) | RTF | WER |{text_header}");
+    println!("|---|---|---|---|---|---|---|{text_rule}");
+    let mut summary = Vec::new();
     for (kind, path) in models {
-        let options = EngineOptions {
-            language: Some(language.to_owned()),
-            threads,
+        let engine_options = EngineOptions {
+            language: Some(options.language.clone()),
+            threads: options.threads,
         };
         let load_start = std::time::Instant::now();
-        let engine: Box<dyn SpeechEngine> = match locuazflow_engine::load(kind, &path, &options) {
-            Ok(e) => e,
-            Err(e) => {
-                eprintln!("omitido {}: {e}", path.display());
-                continue;
-            }
-        };
+        let engine: Box<dyn SpeechEngine> =
+            match locuazflow_engine::load(kind, &path, &engine_options) {
+                Ok(e) => e,
+                Err(e) => {
+                    eprintln!("omitido {}: {e}", path.display());
+                    continue;
+                }
+            };
         let load_seconds = load_start.elapsed().as_secs_f32();
         // Warm-up run so the first measured clip is not penalised by lazy init.
-        if let Some((_, audio)) = clips.first() {
-            engine.transcribe(audio)?;
+        if let Some(clip) = clips.first() {
+            engine.transcribe_segmented(&clip.audio, &segment)?;
         }
-        for (file, audio) in &clips {
-            let t = engine.transcribe(audio)?;
+        let (mut audio_total, mut processing_total) = (0.0_f32, 0.0_f32);
+        let (mut errors_total, mut words_total) = (0_usize, 0_usize);
+        for clip in &clips {
+            let t = engine.transcribe_segmented(&clip.audio, &segment)?;
+            audio_total += t.audio_seconds;
+            processing_total += t.processing_seconds;
+            let wer = clip.reference.as_deref().map(|r| {
+                let (errors, words) = locuazflow_text::wer::word_errors(r, &t.text);
+                errors_total += errors;
+                words_total += words;
+                format_wer(errors, words)
+            });
+            let text = if options.show_text {
+                format!(" {} |", t.text.replace('|', "\\|"))
+            } else {
+                String::new()
+            };
             println!(
-                "| {} | {} | {:.1} | {:.1} | {:.2} | {:.3} | {} |",
+                "| {} | {} | {:.1} | {:.1} | {:.2} | {:.3} | {} |{text}",
                 engine.name(),
-                file.file_name()
-                    .map(|n| n.to_string_lossy())
-                    .unwrap_or_default(),
+                clip.name,
                 t.audio_seconds,
                 load_seconds,
                 t.processing_seconds,
                 t.real_time_factor().unwrap_or(f32::NAN),
-                t.text.replace('|', "\\|")
+                wer.unwrap_or_else(|| "–".into()),
             );
         }
+        summary.push(format!(
+            "| {} | {:.1} | {:.1} | {:.1} | {:.3} | {} |",
+            engine.name(),
+            load_seconds,
+            audio_total,
+            processing_total,
+            if audio_total > 0.0 {
+                processing_total / audio_total
+            } else {
+                f32::NAN
+            },
+            if words_total > 0 {
+                format_wer(errors_total, words_total)
+            } else {
+                "–".into()
+            }
+        ));
+    }
+    println!();
+    println!("| Modelo | Carga (s) | Audio total (s) | Proceso total (s) | RTF | WER total |");
+    println!("|---|---|---|---|---|---|");
+    for row in summary {
+        println!("{row}");
     }
     Ok(())
+}
+
+fn format_wer(errors: usize, words: usize) -> String {
+    format!(
+        "{:.1} % ({errors}/{words})",
+        100.0 * errors as f32 / words.max(1) as f32
+    )
 }
