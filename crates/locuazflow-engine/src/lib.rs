@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use locuazflow_audio::AudioBuffer;
+use locuazflow_audio::segment::{SegmentOptions, split_at_pauses};
 use locuazflow_core::Transcript;
 
 #[cfg(feature = "sherpa")]
@@ -63,6 +64,37 @@ pub trait SpeechEngine: Send + Sync {
         let text = self.recognize(audio)?;
         Ok(Transcript {
             text,
+            language: None,
+            audio_seconds: audio.duration_seconds(),
+            processing_seconds: start.elapsed().as_secs_f32(),
+        })
+    }
+
+    /// Like [`SpeechEngine::transcribe`], but first trims silence and cuts
+    /// long audio at pauses into chunks the models handle well (see
+    /// [`locuazflow_audio::segment`]). Use this for microphone dictation.
+    ///
+    /// Returns empty text, without calling the engine, for silent audio.
+    ///
+    /// # Errors
+    ///
+    /// Same as [`SpeechEngine::recognize`].
+    fn transcribe_segmented(
+        &self,
+        audio: &AudioBuffer,
+        options: &SegmentOptions,
+    ) -> Result<Transcript, EngineError> {
+        let start = Instant::now();
+        let audio = audio.to_engine_format();
+        let mut pieces = Vec::new();
+        for range in split_at_pauses(&audio, options) {
+            let text = self.recognize(&audio.slice(range))?;
+            if !text.is_empty() {
+                pieces.push(text);
+            }
+        }
+        Ok(Transcript {
+            text: pieces.join(" "),
             language: None,
             audio_seconds: audio.duration_seconds(),
             processing_seconds: start.elapsed().as_secs_f32(),
@@ -167,6 +199,53 @@ pub fn find_model_file(dir: &Path, parts: &[&str]) -> Result<PathBuf, EngineErro
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Reports how many samples each call received, to check segmentation.
+    struct Counting;
+
+    impl SpeechEngine for Counting {
+        fn name(&self) -> &str {
+            "counting"
+        }
+
+        fn recognize(&self, audio: &AudioBuffer) -> Result<String, EngineError> {
+            Ok(format!("{}", audio.samples.len() / 16_000))
+        }
+    }
+
+    #[test]
+    fn segmented_transcription_joins_chunks() {
+        let rate = 16_000;
+        let tone = |s: usize| -> Vec<f32> {
+            (0..s * rate)
+                .map(|i| (i as f32 * 0.07).sin() * 0.5)
+                .collect()
+        };
+        let mut samples = tone(15);
+        samples.extend(vec![0.0; rate / 2]);
+        samples.extend(tone(15));
+        let audio = AudioBuffer {
+            samples,
+            sample_rate: rate as u32,
+        };
+        let t = Counting
+            .transcribe_segmented(&audio, &SegmentOptions::default())
+            .unwrap();
+        assert_eq!(t.text, "15 15");
+        assert!((t.audio_seconds - 30.5).abs() < 0.01);
+    }
+
+    #[test]
+    fn silence_is_not_sent_to_the_engine() {
+        let audio = AudioBuffer {
+            samples: vec![0.0; 32_000],
+            sample_rate: 16_000,
+        };
+        let t = Counting
+            .transcribe_segmented(&audio, &SegmentOptions::default())
+            .unwrap();
+        assert_eq!(t.text, "");
+    }
 
     #[test]
     fn parses_engine_names() {

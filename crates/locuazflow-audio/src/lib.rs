@@ -2,12 +2,14 @@
 //!
 //! Every speech engine in the project expects 16 kHz mono `f32` samples in
 //! the range `-1.0..=1.0`. This crate turns WAV files (and, with the
-//! `capture` feature, the microphone) into exactly that.
+//! `capture` feature, the microphone) into exactly that, and splits long
+//! recordings at pauses ([`segment`]).
 
 use std::path::Path;
 
 #[cfg(feature = "capture")]
 pub mod capture;
+pub mod segment;
 
 /// Sample rate every engine expects.
 pub const TARGET_SAMPLE_RATE: u32 = 16_000;
@@ -49,6 +51,18 @@ impl AudioBuffer {
         AudioBuffer {
             samples: resample_linear(&self.samples, self.sample_rate, target),
             sample_rate: target,
+        }
+    }
+
+    /// Returns a copy of the samples in `range`, at the same sample rate.
+    ///
+    /// The range is clamped to the buffer, so it never panics.
+    pub fn slice(&self, range: std::ops::Range<usize>) -> AudioBuffer {
+        let end = range.end.min(self.samples.len());
+        let start = range.start.min(end);
+        AudioBuffer {
+            samples: self.samples[start..end].to_vec(),
+            sample_rate: self.sample_rate,
         }
     }
 
