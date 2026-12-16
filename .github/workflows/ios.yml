@@ -53,6 +53,11 @@ jobs:
         with:
           targets: aarch64-apple-ios-sim, aarch64-apple-ios
       - uses: Swatinem/rust-cache@v2
+        with:
+          # sherpa-onnx-sys unpacks its xcframework here and its cached build
+          # script output points at it, so it must be cached alongside.
+          key: sherpa-prebuilt
+          cache-directories: target/sherpa-onnx-prebuilt
 
       - name: Toolchain versions
         run: |
