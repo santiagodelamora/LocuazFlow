@@ -46,6 +46,26 @@ The desktop UI is written in Slint (`apps/desktop/ui/*.slint`). Install the
 for live preview while you edit. User-visible strings use `@tr("...")` so
 they can be translated later.
 
+## Branches
+
+| Branch | What it holds |
+|---|---|
+| `stable` | Default branch. Only stable, working releases. Changes reach it by merging `develop` when a release is ready. |
+| `develop` | Integration branch for ongoing work. Every feature branch starts here. |
+| `feat/…`, `fix/…`, `docs/…` | One branch per feature or fix, created from `develop`. |
+
+```sh
+git switch develop
+git pull
+git switch -c feat/short-description
+# ...commit...
+git push -u origin feat/short-description
+```
+
+Open the pull request against **`develop`**, never directly against
+`stable`. Pull requests into `stable` are only for releases (from
+`develop`) or urgent fixes to a published release.
+
 ## Before you open a pull request
 
 ```sh
