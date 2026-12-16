@@ -1,0 +1,53 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/locuazflow-core",
+    "crates/locuazflow-audio",
+    "crates/locuazflow-engine",
+    "crates/locuazflow-text",
+    "crates/locuazflow-models",
+    "apps/cli",
+    "apps/desktop",
+]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.95"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/santiagodelamora/LocuazFlow"
+homepage = "https://github.com/santiagodelamora/LocuazFlow"
+authors = ["LocuazFlow contributors"]
+publish = false
+
+[workspace.dependencies]
+locuazflow-core = { path = "crates/locuazflow-core" }
+locuazflow-audio = { path = "crates/locuazflow-audio" }
+locuazflow-engine = { path = "crates/locuazflow-engine", default-features = false }
+locuazflow-text = { path = "crates/locuazflow-text" }
+locuazflow-models = { path = "crates/locuazflow-models" }
+
+anyhow = "1"
+clap = { version = "4.6", features = ["derive"] }
+cpal = "0.18"
+hound = "3.5"
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.11"
+sherpa-onnx = { version = "2.0.4", default-features = false, features = ["static"] }
+slint = "1.19"
+slint-build = "1.19"
+thiserror = "2"
+toml = "0.9"
+whisper-rs = "0.16"
+
+[workspace.lints.rust]
+# `deny` rather than `forbid`: Slint's generated UI code opts back in locally.
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

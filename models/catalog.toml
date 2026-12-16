@@ -1,0 +1,57 @@
+# Catálogo de modelos de LocuazFlow / LocuazFlow model catalog.
+#
+# Cada entrada es un archivo que el usuario descarga explícitamente. El hash
+# SHA-256 es del archivo descargado (el .tar.bz2 completo).
+# Each entry is a file the user downloads explicitly. The SHA-256 is of the
+# downloaded file (the whole .tar.bz2).
+#
+# Para proponer un modelo nuevo abre un issue con la plantilla "Modelo".
+
+[[model]]
+id = "parakeet-tdt-0.6b-v3-int8"
+name = "Parakeet TDT 0.6B v3 (INT8)"
+engine = "parakeet"
+url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2"
+sha256 = "a2bc508667e1016024d4a335627c1f3d866a0b9e70a2279fed299b18e756e3d1"
+size_mb = 466
+unpacked_dir = "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8"
+license = "CC-BY-4.0"
+attribution = "NVIDIA Parakeet TDT 0.6B v3, CC BY 4.0, converted to ONNX by the k2-fsa/sherpa-onnx project"
+languages = ["bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk"]
+min_device = "mobile-high"
+
+[[model]]
+id = "whisper-small-onnx"
+name = "Whisper small (ONNX)"
+engine = "whisper-onnx"
+url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-small.tar.bz2"
+sha256 = "486a46afbb7ba798507190ffe02fea2dd726049af212e774537efac6afb210a6"
+size_mb = 610
+unpacked_dir = "sherpa-onnx-whisper-small"
+license = "MIT"
+languages = ["*"]
+min_device = "desktop-low"
+
+[[model]]
+id = "whisper-base-onnx"
+name = "Whisper base (ONNX)"
+engine = "whisper-onnx"
+url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-base.tar.bz2"
+sha256 = "911b2083efd7c0dca2ac3b358b75222660dc09fb716d64fbfc417ba6c99ff3de"
+size_mb = 198
+unpacked_dir = "sherpa-onnx-whisper-base"
+license = "MIT"
+languages = ["*"]
+min_device = "mobile-low"
+
+[[model]]
+id = "whisper-tiny-onnx"
+name = "Whisper tiny (ONNX)"
+engine = "whisper-onnx"
+url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-tiny.tar.bz2"
+sha256 = "c46116994e539aa165266d96b325252728429c12535eb9d8b6a2b10f129e66b1"
+size_mb = 111
+unpacked_dir = "sherpa-onnx-whisper-tiny"
+license = "MIT"
+languages = ["*"]
+min_device = "mobile-low"

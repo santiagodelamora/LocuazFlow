@@ -1,0 +1,30 @@
+[package]
+name = "locuazflow-engine"
+description = "Speech-recognition engines for LocuazFlow behind one trait."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+default = ["sherpa"]
+# sherpa-onnx: Parakeet TDT, Whisper (ONNX) and Moonshine. Downloads
+# prebuilt static libraries from the k2-fsa GitHub releases at build time
+# (set SHERPA_ONNX_ARCHIVE_DIR to build offline).
+sherpa = ["dep:sherpa-onnx"]
+# whisper.cpp through whisper-rs. Builds whisper.cpp from source (needs
+# CMake and a C++ compiler); uses GGML/GGUF model files.
+whisper-cpp = ["dep:whisper-rs"]
+
+[dependencies]
+locuazflow-core.workspace = true
+locuazflow-audio.workspace = true
+sherpa-onnx = { workspace = true, optional = true }
+thiserror.workspace = true
+whisper-rs = { workspace = true, optional = true }
+
+[lints]
+workspace = true
