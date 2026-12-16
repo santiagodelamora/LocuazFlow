@@ -14,9 +14,12 @@ name = "locuazflow"
 path = "src/main.rs"
 
 [features]
-default = ["sherpa"]
+default = ["sherpa", "download"]
 sherpa = ["locuazflow-engine/sherpa"]
 whisper-cpp = ["locuazflow-engine/whisper-cpp"]
+# `models --download`: the only network access. Build with
+# `--no-default-features --features sherpa` for a binary without it.
+download = ["locuazflow-models/download"]
 # Record from the microphone (needs ALSA headers on Linux).
 mic = ["locuazflow-audio/capture"]
 
