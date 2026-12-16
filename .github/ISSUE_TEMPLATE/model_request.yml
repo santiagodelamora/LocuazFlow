@@ -2,6 +2,9 @@ name: Model / Modelo
 description: Propose adding a speech model to the catalog. / Propón un modelo para el catálogo.
 labels: [model]
 body:
+  - type: markdown
+    attributes:
+      value: English or Spanish are both fine. / Puedes escribir en español o en inglés.
   - type: input
     id: name
     attributes:
@@ -11,13 +14,13 @@ body:
   - type: input
     id: url
     attributes:
-      label: Download URL
+      label: Download URL / URL de descarga
     validations:
       required: true
   - type: input
     id: sha256
     attributes:
-      label: SHA-256 of the download
+      label: SHA-256 of the download / SHA-256 de la descarga
     validations:
       required: true
   - type: input
@@ -33,5 +36,5 @@ body:
   - type: textarea
     id: bench
     attributes:
-      label: "`locuazflow bench` output (optional) / Resultado de `locuazflow bench`"
+      label: "`locuazflow bench` output (optional) / Resultado de `locuazflow bench` (opcional)"
       render: markdown

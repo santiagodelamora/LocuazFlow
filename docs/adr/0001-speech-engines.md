@@ -1,5 +1,7 @@
 # 0001 — Speech engines: sherpa-onnx by default, whisper.cpp optional
 
+[Leer en español](0001-speech-engines.es.md)
+
 - Status: Accepted
 - Date: 2026-12-16
 

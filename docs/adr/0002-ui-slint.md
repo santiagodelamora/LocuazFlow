@@ -1,5 +1,7 @@
 # 0002 — UI: Slint everywhere, native keyboards via UniFFI
 
+[Leer en español](0002-ui-slint.es.md)
+
 - Status: Accepted
 - Date: 2026-12-16
 

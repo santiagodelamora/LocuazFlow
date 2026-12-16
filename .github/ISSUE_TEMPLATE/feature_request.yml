@@ -2,6 +2,9 @@ name: Idea / Feature request
 description: Suggest an improvement. / Propón una mejora.
 labels: [enhancement]
 body:
+  - type: markdown
+    attributes:
+      value: English or Spanish are both fine. / Puedes escribir en español o en inglés.
   - type: textarea
     id: problem
     attributes:

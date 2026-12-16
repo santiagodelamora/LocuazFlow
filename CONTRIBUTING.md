@@ -1,7 +1,10 @@
 # Contributing to LocuazFlow
 
+[Leer en español](CONTRIBUTING.es.md)
+
 Thanks for helping! You can write issues, pull requests and reviews in
-**English or Spanish** — whichever you are more comfortable with.
+**English or Spanish** — whichever you are more comfortable with. Nobody has to translate their
+message: maintainers reply in the language you wrote in.
 
 ## Ground rules
 
@@ -82,9 +85,17 @@ cargo test --workspace
   you have the right to submit the change under the project's licence. See
   <https://developercertificate.org/>.
 
+## Documentation in two languages
+
+Every document has an English version (`NAME.md`) and a Spanish one
+(`NAME.es.md`), linked to each other at the top. If you change one, try to
+update the other too. If you can't, say so in the pull request and someone
+else will translate it; it is not a reason to reject it. If the two versions
+disagree, the English one is the reference.
+
 ## Proposing a new model
 
-Open an issue with the **Model** template. Include the download URL, its
+Open an issue with the **Model / Modelo** template. Include the download URL, its
 SHA-256, the licence of the weights, supported languages and, if you can,
 the output of `locuazflow bench` on a Spanish and an English clip.
 

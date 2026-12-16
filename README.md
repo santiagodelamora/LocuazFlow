@@ -111,7 +111,9 @@ platform and set `SHERPA_ONNX_ARCHIVE_DIR` to the folder that holds it.
 
 ## Contributing
 
-Contributions are welcome, in English or Spanish. Start with
+Contributions are welcome, in English or Spanish: issues and pull requests
+can be written in either language, and every document has a Spanish version
+(`*.es.md`). Start with
 [CONTRIBUTING.md](CONTRIBUTING.md) and the
 [Code of Conduct](CODE_OF_CONDUCT.md). Architecture decisions live in
 [docs/adr](docs/adr).
