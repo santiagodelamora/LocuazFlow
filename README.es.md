@@ -34,10 +34,12 @@ bajo la licencia GPL-3.0-or-later.
 
 El modelo por defecto es **Parakeet TDT 0.6B v3** (466 MB, 25 idiomas europeos,
 incluido el español, licencia CC-BY-4.0 de NVIDIA). También hay Whisper
-tiny, base y small en ONNX (licencia MIT de OpenAI), y archivos GGML/GGUF de
-Whisper mediante el backend opcional `whisper-cpp`. En una CPU de 4 núcleos
-sin GPU, Parakeet v3 transcribe español unas 16 veces más rápido que tiempo
-real ([resultados](docs/benchmarks/phase-0.es.md)).
+large-v3-turbo, small, base y tiny en ONNX (licencia MIT de OpenAI), y
+archivos GGML/GGUF de Whisper mediante el backend opcional `whisper-cpp`. En
+el [benchmark de la fase 1](docs/benchmarks/phase-1.es.md), con una CPU de 4
+núcleos sin GPU, Parakeet v3 tuvo la menor tasa de error en español (1,4 %)
+y fue 24 veces más rápido que tiempo real; Whisper turbo llegó al 2,0 % pero
+fue 7 veces más lento ([fase 0](docs/benchmarks/phase-0.es.md)).
 
 ## Probar el prototipo
 

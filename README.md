@@ -60,14 +60,16 @@ Planned crates: `locuazflow-ui` (shared `.slint` components) and
 | Model | Engine | Download | Languages | Licence |
 |---|---|---|---|---|
 | Parakeet TDT 0.6B v3 (INT8) — default | sherpa-onnx | 466 MB | 25 European languages incl. Spanish | CC-BY-4.0 (NVIDIA) |
+| Whisper large-v3-turbo (ONNX, INT8) | sherpa-onnx | 538 MB | ~99 | MIT (OpenAI) |
 | Whisper small (ONNX) | sherpa-onnx | 610 MB | ~99 | MIT (OpenAI) |
 | Whisper base (ONNX) | sherpa-onnx | 198 MB | ~99 | MIT (OpenAI) |
 | Whisper tiny (ONNX) | sherpa-onnx | 111 MB | ~99 | MIT (OpenAI) |
 
 Whisper GGML/GGUF files also work through the optional `whisper-cpp`
-backend. Phase-0 speed results are in
-[docs/benchmarks/phase-0.md](docs/benchmarks/phase-0.md): on a 4-core CPU
-with no GPU, Parakeet v3 transcribes Spanish about 16× faster than real time.
+backend. In the [phase-1 benchmark](docs/benchmarks/phase-1.md) on a
+4-core CPU with no GPU, Parakeet v3 had the lowest Spanish word error rate
+(1.4 %) and ran 24× faster than real time; Whisper turbo reached 2.0 % but
+was 7× slower. Earlier results: [phase 0](docs/benchmarks/phase-0.md).
 
 ## Try the prototype
 
