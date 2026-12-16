@@ -30,6 +30,11 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    # Adds -o pipefail to the runner's default bash flags.
+    shell: bash
+
 env:
   CARGO_TERM_COLOR: always
   IPHONEOS_DEPLOYMENT_TARGET: "15.0"
@@ -126,6 +131,7 @@ jobs:
         if: always()
         run: |
           mkdir -p out
+          [[ -n "${UDID:-}" ]] || exit 0
           xcrun simctl spawn "$UDID" log show --last 10m --style compact \
             --predicate 'process == "locuazflow-mobile"' > out/simulator-log.txt 2>&1 || true
           cp ~/Library/Logs/DiagnosticReports/locuazflow* out/ 2>/dev/null || true

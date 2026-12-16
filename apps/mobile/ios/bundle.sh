@@ -20,13 +20,14 @@ case "$kind" in
   device) target=aarch64-apple-ios; platform=iPhoneOS; slice=ios-arm64 ;;
   *) echo "usage: $0 [sim|device] [debug|release]" >&2; exit 2 ;;
 esac
-cargo_flags=()
-[[ "$profile" == release ]] && cargo_flags+=(--release)
+release_flag=""
+[[ "$profile" == release ]] && release_flag=--release
 
 export IPHONEOS_DEPLOYMENT_TARGET="${IPHONEOS_DEPLOYMENT_TARGET:-15.0}"
 target_dir="${CARGO_TARGET_DIR:-$root/target}"
 
-cargo build -p locuazflow-mobile --target "$target" "${cargo_flags[@]}" >&2
+# shellcheck disable=SC2086 # empty on purpose for debug builds
+cargo build -p locuazflow-mobile --target "$target" $release_flag >&2
 
 app="$target_dir/$target/$profile/LocuazFlow.app"
 rm -rf "$app"
