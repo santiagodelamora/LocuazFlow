@@ -1,0 +1,28 @@
+[package]
+name = "locuazflow-desktop"
+description = "LocuazFlow desktop app (Slint)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[[bin]]
+name = "locuazflow-desktop"
+path = "src/main.rs"
+
+[dependencies]
+locuazflow-audio.workspace = true
+locuazflow-core.workspace = true
+locuazflow-engine = { workspace = true, features = ["sherpa"] }
+locuazflow-text.workspace = true
+slint.workspace = true
+
+[build-dependencies]
+slint-build.workspace = true
+
+[lints]
+workspace = true
