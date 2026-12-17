@@ -136,11 +136,12 @@ jobs:
         # For readers who can see the log but cannot download artifacts.
         if: always()
         run: |
+          # The runner image has neither ImageMagick nor ffmpeg.
+          python3 -m venv /tmp/img && /tmp/img/bin/pip install --quiet pillow
           for shot in out/*.png; do
             [[ -f "$shot" ]] || continue
             small="${shot%.png}-small.jpg"
-            # ffmpeg is preinstalled on GitHub's Ubuntu runners.
-            ffmpeg -loglevel error -y -i "$shot" -vf scale=540:-1 -q:v 5 "$small"
+            /tmp/img/bin/python -c 'import sys; from PIL import Image; i = Image.open(sys.argv[1]).convert("RGB"); i.thumbnail((540, 1200)); i.save(sys.argv[2], quality=70)' "$shot" "$small"
             echo "::group::$(basename "$small") (base64)"
             echo "BEGIN $(basename "$small")"
             base64 -w 1000 "$small"
