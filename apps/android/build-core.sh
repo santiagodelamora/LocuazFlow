@@ -41,9 +41,16 @@ if [ ! -f "$archive_dir/$archive" ]; then
         "https://github.com/k2-fsa/sherpa-onnx/releases/download/v${sherpa_version}/${archive}"
     mv "$archive_dir/$archive.part" "$archive_dir/$archive"
 fi
-if [ ! -d "$archive_dir/jniLibs" ]; then
-    tar -xjf "$archive_dir/$archive" -C "$archive_dir"
-fi
+# Check the files themselves: CI caches of target/ can keep the folders
+# but drop the libraries.
+for abi in $abis; do
+    if [ ! -f "$archive_dir/jniLibs/$abi/libonnxruntime.so" ] ||
+       [ ! -f "$archive_dir/jniLibs/$abi/libsherpa-onnx-c-api.so" ]; then
+        rm -rf "$archive_dir/jniLibs"
+        tar -xjf "$archive_dir/$archive" -C "$archive_dir"
+        break
+    fi
+done
 export SHERPA_ONNX_ARCHIVE_DIR="$archive_dir"
 
 targets=()
