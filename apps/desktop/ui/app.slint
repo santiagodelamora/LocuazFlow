@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import {
-    Button, CheckBox, ComboBox, LineEdit, ListView, Palette, ProgressIndicator,
+    Button, CheckBox, ComboBox, ListView, Palette, ProgressIndicator,
     TabWidget, TextEdit, VerticalBox, HorizontalBox, GroupBox,
 } from "std-widgets.slint";
 
@@ -117,6 +117,10 @@ component ModelsTab inherits VerticalBox {
                         vertical-alignment: center;
                         horizontal-stretch: 1;
                     }
+                    if model.installed: Button {
+                        text: @tr("Descargado");
+                        enabled: false;
+                    }
                     if !model.installed && !model.downloading: Button {
                         text: @tr("Descargar");
                         clicked => { root.download(model.id); }
@@ -171,15 +175,89 @@ component ModelsTab inherits VerticalBox {
     }
 }
 
+/// Click it, press a combination: that is the new shortcut. Esc cancels.
+component HotkeyField inherits Rectangle {
+    in property <string> hotkey;
+    in property <bool> capturing;
+    in property <string> preview;
+    callback start-capture();
+    callback cancel-capture();
+    callback key(text: string, control: bool, alt: bool, shift: bool, meta: bool);
+
+    min-height: 36px;
+    horizontal-stretch: 1;
+    border-radius: 6px;
+    border-width: root.capturing || scope.has-focus ? 2px : 1px;
+    border-color: root.capturing ? #2e9d5b : Palette.border;
+    background: touch.has-hover && !root.capturing ? Palette.alternate-background.brighter(0.1) : Palette.alternate-background;
+
+    accessible-role: button;
+    accessible-label: @tr("Atajo global");
+    accessible-description: root.capturing ? @tr("Pulsa la combinación nueva") : root.hotkey;
+    accessible-action-default => { scope.focus(); root.start-capture(); }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            scope.focus();
+            if !root.capturing {
+                root.start-capture();
+            }
+        }
+    }
+
+    scope := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if !root.capturing {
+                if event.text == " " || event.text == Key.Return {
+                    root.start-capture();
+                    return accept;
+                }
+                return reject;
+            }
+            if !event.repeat {
+                root.key(event.text, event.modifiers.control, event.modifiers.alt,
+                    event.modifiers.shift, event.modifiers.meta);
+            }
+            accept
+        }
+        key-released(event) => {
+            root.capturing ? accept : reject
+        }
+        focus-lost => {
+            if root.capturing {
+                root.cancel-capture();
+            }
+        }
+    }
+
+    Text {
+        x: 10px;
+        width: parent.width - 20px;
+        vertical-alignment: center;
+        text: !root.capturing ? (root.hotkey != "" ? root.hotkey : @tr("Haz clic para elegir un atajo"))
+            : root.preview != "" ? root.preview
+            : @tr("Pulsa la combinación… (Esc para cancelar)");
+        color: root.capturing && root.preview == "" ? Palette.foreground.transparentize(0.4) : Palette.foreground;
+        font-weight: root.capturing ? 400 : 600;
+    }
+}
+
 component SettingsTab inherits VerticalBox {
-    in-out property <string> hotkey-text;
+    in property <string> hotkey-text;
+    in property <bool> capturing-hotkey;
+    in property <string> hotkey-preview;
     in-out property <int> mode-index;
     in-out property <int> insert-index;
     in-out property <int> language-index;
     in-out property <bool> voice-commands;
     in-out property <bool> sounds;
     in property <string> platform-note;
-    callback apply-hotkey(string);
+    callback start-hotkey-capture();
+    callback cancel-hotkey-capture();
+    callback hotkey-key(string, bool, bool, bool, bool);
+    callback reset-hotkey();
     callback settings-changed();
 
     GroupBox {
@@ -188,18 +266,25 @@ component SettingsTab inherits VerticalBox {
             spacing: 6px;
             HorizontalLayout {
                 spacing: 8px;
-                hotkey-edit := LineEdit {
-                    text: root.hotkey-text;
-                    placeholder-text: "Ctrl+Alt+Space";
-                    accepted(text) => { root.apply-hotkey(text); }
+                HotkeyField {
+                    hotkey: root.hotkey-text;
+                    capturing: root.capturing-hotkey;
+                    preview: root.hotkey-preview;
+                    start-capture => { root.start-hotkey-capture(); }
+                    cancel-capture => { root.cancel-hotkey-capture(); }
+                    key(text, control, alt, shift, meta) => { root.hotkey-key(text, control, alt, shift, meta); }
                 }
-                Button {
-                    text: @tr("Aplicar");
-                    clicked => { root.apply-hotkey(hotkey-edit.text); }
+                if root.capturing-hotkey: Button {
+                    text: @tr("Cancelar");
+                    clicked => { root.cancel-hotkey-capture(); }
+                }
+                if !root.capturing-hotkey: Button {
+                    text: @tr("Restablecer");
+                    clicked => { root.reset-hotkey(); }
                 }
             }
             Text {
-                text: @tr("Ejemplos: Ctrl+Alt+Space, Alt+Shift+D, Super+H, F9. En macOS, Cmd = Super.");
+                text: @tr("Haz clic en el recuadro y pulsa la combinación que quieras, por ejemplo Ctrl+Alt+Space o F9. Esc cancela.");
                 wrap: word-wrap;
                 font-size: 11px;
             }
@@ -283,13 +368,18 @@ export component AppWindow inherits Window {
 
     // Settings
     in-out property <string> hotkey-text;
+    in-out property <bool> capturing-hotkey;
+    in-out property <string> hotkey-preview;
     in-out property <int> mode-index;
     in-out property <int> insert-index;
     in-out property <int> language-index;
     in-out property <bool> voice-commands: true;
     in-out property <bool> sounds: true;
     in property <string> platform-note;
-    callback apply-hotkey(string);
+    callback start-hotkey-capture();
+    callback cancel-hotkey-capture();
+    callback hotkey-key(string, bool, bool, bool, bool);
+    callback reset-hotkey();
     callback settings-changed();
 
     VerticalLayout {
@@ -322,14 +412,19 @@ export component AppWindow inherits Window {
             Tab {
                 title: @tr("Ajustes");
                 SettingsTab {
-                    hotkey-text <=> root.hotkey-text;
+                    hotkey-text: root.hotkey-text;
+                    capturing-hotkey: root.capturing-hotkey;
+                    hotkey-preview: root.hotkey-preview;
                     mode-index <=> root.mode-index;
                     insert-index <=> root.insert-index;
                     language-index <=> root.language-index;
                     voice-commands <=> root.voice-commands;
                     sounds <=> root.sounds;
                     platform-note: root.platform-note;
-                    apply-hotkey(text) => { root.apply-hotkey(text); }
+                    start-hotkey-capture => { root.start-hotkey-capture(); }
+                    cancel-hotkey-capture => { root.cancel-hotkey-capture(); }
+                    hotkey-key(text, control, alt, shift, meta) => { root.hotkey-key(text, control, alt, shift, meta); }
+                    reset-hotkey => { root.reset-hotkey(); }
                     settings-changed => { root.settings-changed(); }
                 }
             }

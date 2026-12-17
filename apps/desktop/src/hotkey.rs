@@ -14,7 +14,9 @@ use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 /// Owns the registration. Must be created on the main thread (macOS).
 pub struct Hotkeys {
     manager: Option<GlobalHotKeyManager>,
+    /// The shortcut in use, registered unless `suspend` was called.
     current: Option<HotKey>,
+    registered: bool,
     current_id: Arc<AtomicU32>,
 }
 
@@ -36,35 +38,203 @@ impl Hotkeys {
         Self {
             manager,
             current: None,
+            registered: false,
             current_id,
         }
     }
 
     /// Replaces the registered shortcut with `spec` (e.g. `Ctrl+Alt+Space`)
-    /// and returns its normalised label. On failure the old one stays.
+    /// and returns its normalised label. On failure the old one stays, and
+    /// the error is a sentence for the user.
     pub fn set(&mut self, spec: &str) -> Result<String, String> {
-        let manager = self
-            .manager
-            .as_ref()
-            .ok_or("los atajos globales no están disponibles en esta sesión")?;
         let hotkey = parse(spec)?;
+        if self.manager.is_none() {
+            return Err("Los atajos globales no están disponibles en esta sesión.".into());
+        }
         if self.current == Some(hotkey) {
+            self.resume();
             return Ok(label(spec));
         }
-        if let Some(old) = self.current.take() {
-            let _ = manager.unregister(old);
-        }
-        match manager.register(hotkey) {
+        self.suspend();
+        let registered = self.manager.as_ref().map(|m| m.register(hotkey));
+        match registered.expect("checked above") {
             Ok(()) => {
                 self.current = Some(hotkey);
+                self.registered = true;
                 self.current_id.store(hotkey.id(), Ordering::Relaxed);
                 Ok(label(spec))
             }
-            Err(e) => Err(format!(
-                "no se pudo registrar «{spec}» (¿lo usa otra app?): {e}"
-            )),
+            Err(e) => {
+                eprintln!("could not register {spec}: {e}");
+                self.resume();
+                Err(friendly_error(spec, &e))
+            }
         }
     }
+
+    /// Releases the shortcut for a while, so that pressing it reaches our
+    /// window (to record a new one) instead of starting a dictation.
+    pub fn suspend(&mut self) {
+        if let (Some(manager), Some(hotkey), true) =
+            (self.manager.as_ref(), self.current, self.registered)
+        {
+            let _ = manager.unregister(hotkey);
+            self.registered = false;
+        }
+    }
+
+    /// Registers again the shortcut released by `suspend`.
+    pub fn resume(&mut self) {
+        if let (Some(manager), Some(hotkey), false) =
+            (self.manager.as_ref(), self.current, self.registered)
+        {
+            self.registered = manager.register(hotkey).is_ok();
+        }
+    }
+}
+
+/// Explains a registration failure without the library's debug output.
+fn friendly_error(spec: &str, error: &global_hotkey::Error) -> String {
+    let shown = label(spec);
+    let system = if cfg!(windows) {
+        "Windows"
+    } else if cfg!(target_os = "macos") {
+        "macOS"
+    } else {
+        "el escritorio"
+    };
+    let is_super_space = parse(spec).is_ok_and(|h| {
+        h.mods == global_hotkey::hotkey::Modifiers::META
+            && h.key == global_hotkey::hotkey::Code::Space
+    });
+    match error {
+        global_hotkey::Error::AlreadyRegistered(_) if cfg!(windows) && is_super_space => {
+            "Windows ya usa Win+Space para cambiar el idioma del teclado. \
+             Elige otra combinación, por ejemplo Ctrl+Alt+Space."
+                .into()
+        }
+        global_hotkey::Error::AlreadyRegistered(_) | global_hotkey::Error::FailedToRegister(_) => {
+            format!(
+                "{system} u otra app ya usa {shown}. Elige otra combinación, \
+                 por ejemplo Ctrl+Alt+Space."
+            )
+        }
+        _ => format!("No se pudo activar el atajo {shown}. Prueba con otra combinación."),
+    }
+}
+
+/// What a key press means while the user records a new shortcut.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Captured {
+    /// Only modifiers so far; the text shows them (`Ctrl+Alt+…`).
+    Partial(String),
+    /// A complete shortcut, ready for [`Hotkeys::set`].
+    Done(String),
+    /// Escape: keep the old shortcut.
+    Cancel,
+    /// A key that cannot be used; the text says why.
+    Invalid(String),
+}
+
+/// Modifier state of a key event. On macOS Slint reports Cmd as `control`
+/// and Control as `meta`; the caller passes them as received.
+#[derive(Clone, Copy, Default)]
+pub struct Mods {
+    pub control: bool,
+    pub alt: bool,
+    pub shift: bool,
+    pub meta: bool,
+}
+
+/// Turns a key event from the window (Slint's `KeyEvent.text` and its
+/// modifiers) into a shortcut in `global-hotkey` syntax.
+pub fn capture(text: &str, mods: Mods) -> Captured {
+    // Names as the user sees them on this system.
+    let (ctrl, cmd) = if cfg!(target_os = "macos") {
+        (mods.meta, mods.control)
+    } else {
+        (mods.control, mods.meta)
+    };
+    let super_name = if cfg!(windows) {
+        "Win"
+    } else if cfg!(target_os = "macos") {
+        "Cmd"
+    } else {
+        "Super"
+    };
+    let alt_name = if cfg!(target_os = "macos") {
+        "Option"
+    } else {
+        "Alt"
+    };
+    let mut parts: Vec<&str> = Vec::new();
+    if ctrl {
+        parts.push("Ctrl");
+    }
+    if mods.alt {
+        parts.push(alt_name);
+    }
+    if mods.shift {
+        parts.push("Shift");
+    }
+    if cmd {
+        parts.push(super_name);
+    }
+    let held = parts.join("+");
+
+    let Some(c) = text.chars().next() else {
+        return Captured::Partial(held);
+    };
+    let key: String = match c {
+        // Modifier keys alone (Slint's Shift, Control, Alt, AltGr, CapsLock,
+        // ShiftR, ControlR, Meta, MetaR): keep waiting for the main key.
+        '\u{10}'..='\u{18}' => return Captured::Partial(held),
+        '\u{1b}' if parts.is_empty() => return Captured::Cancel,
+        '\u{1b}' => "Escape".into(),
+        ' ' => "Space".into(),
+        'a'..='z' | 'A'..='Z' | '0'..='9' => c.to_ascii_uppercase().to_string(),
+        // Ctrl+letter arrives as a control character on some systems.
+        '\u{01}'..='\u{1a}' if c != '\u{08}' && c != '\u{09}' && c != '\u{0a}' => {
+            char::from(b'A' + (c as u8 - 1)).to_string()
+        }
+        '\u{08}' => "Backspace".into(),
+        '\u{09}' => "Tab".into(),
+        '\u{0a}' => "Enter".into(),
+        '\u{7f}' => "Delete".into(),
+        '\u{F700}' => "Up".into(),
+        '\u{F701}' => "Down".into(),
+        '\u{F702}' => "Left".into(),
+        '\u{F703}' => "Right".into(),
+        '\u{F704}'..='\u{F71B}' => format!("F{}", c as u32 - 0xF704 + 1),
+        '\u{F727}' => "Insert".into(),
+        '\u{F729}' => "Home".into(),
+        '\u{F72B}' => "End".into(),
+        '\u{F72C}' => "PageUp".into(),
+        '\u{F72D}' => "PageDown".into(),
+        '\u{F730}' => "Pause".into(),
+        _ => {
+            return Captured::Invalid(
+                "Esa tecla no sirve para un atajo. Usa una letra, un número, \
+                 Espacio o una tecla F, junto con Ctrl, Alt o Shift."
+                    .into(),
+            );
+        }
+    };
+    let function_key = key.len() > 1 && key.starts_with('F');
+    // A plain key (or Shift+key) would fire while typing in any app.
+    if !function_key && !(ctrl || mods.alt || cmd) {
+        let combo = if parts.is_empty() {
+            key.clone()
+        } else {
+            format!("{held}+{key}")
+        };
+        return Captured::Invalid(format!(
+            "«{combo}» se activaría cada vez que escribes. Combínala con Ctrl, Alt o \
+             {super_name}, o usa una tecla F."
+        ));
+    }
+    parts.push(&key);
+    Captured::Done(parts.join("+"))
 }
 
 /// Parses a shortcut, accepting `Super`/`Win` as well as `global-hotkey`'s
@@ -79,7 +249,10 @@ pub fn parse(spec: &str) -> Result<HotKey, String> {
         })
         .collect::<Vec<_>>()
         .join("+");
-    HotKey::from_str(&normalised).map_err(|e| format!("atajo no válido «{spec}»: {e}"))
+    HotKey::from_str(&normalised).map_err(|e| {
+        eprintln!("invalid shortcut {spec}: {e}");
+        format!("«{spec}» no es un atajo válido. Haz clic en el campo del atajo y pulsa otra combinación.")
+    })
 }
 
 /// Tidies the user's text for display: `ctrl + alt+space` → `Ctrl+Alt+Space`.
@@ -115,6 +288,73 @@ mod tests {
         }
         assert!(parse("Ctrl+").is_err());
         assert!(parse("Ctrl+Patata").is_err());
+    }
+
+    fn mods(control: bool, alt: bool, shift: bool, meta: bool) -> Mods {
+        Mods {
+            control,
+            alt,
+            shift,
+            meta,
+        }
+    }
+
+    #[test]
+    fn captures_combinations() {
+        // On macOS Slint reports Cmd as `control`; this test checks the
+        // other systems' names.
+        if cfg!(target_os = "macos") {
+            return;
+        }
+        let ctrl_alt = mods(true, true, false, false);
+        assert_eq!(
+            capture(" ", ctrl_alt),
+            Captured::Done("Ctrl+Alt+Space".into())
+        );
+        assert_eq!(
+            capture("d", mods(false, true, true, false)),
+            Captured::Done("Alt+Shift+D".into())
+        );
+        assert_eq!(
+            capture("\u{F70C}", Mods::default()),
+            Captured::Done("F9".into())
+        );
+        assert_eq!(
+            capture("\u{4}", mods(true, false, false, false)),
+            Captured::Done("Ctrl+D".into())
+        );
+        assert_eq!(
+            capture("\u{11}", ctrl_alt),
+            Captured::Partial("Ctrl+Alt".into())
+        );
+        assert_eq!(capture("\u{1b}", Mods::default()), Captured::Cancel);
+        assert!(matches!(
+            capture("a", Mods::default()),
+            Captured::Invalid(_)
+        ));
+        assert!(matches!(
+            capture("A", mods(false, false, true, false)),
+            Captured::Invalid(_)
+        ));
+        assert!(matches!(capture("ñ", ctrl_alt), Captured::Invalid(_)));
+        for spec in ["Ctrl+Alt+Space", "Ctrl+D", "F9"] {
+            assert!(parse(spec).is_ok(), "{spec}");
+        }
+        let Captured::Done(spec) = capture(" ", mods(false, false, false, true)) else {
+            panic!("Super+Space should be captured");
+        };
+        assert!(parse(&spec).is_ok(), "{spec}");
+    }
+
+    #[test]
+    fn errors_hide_debug_output() {
+        let hotkey = parse("Ctrl+Alt+Space").unwrap();
+        let message = friendly_error(
+            "ctrl+alt+space",
+            &global_hotkey::Error::AlreadyRegistered(hotkey),
+        );
+        assert!(message.contains("ya usa Ctrl+Alt+Space"), "{message}");
+        assert!(!message.contains("HotKey"), "{message}");
     }
 
     #[test]

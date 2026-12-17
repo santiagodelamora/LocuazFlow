@@ -202,7 +202,10 @@ impl App {
                 let result = app.inserter.borrow_mut().copy(&text);
                 w.set_status(match result {
                     Ok(()) => "Texto copiado al portapapeles.".into(),
-                    Err(e) => format!("No se pudo copiar: {e}").into(),
+                    Err(e) => {
+                        eprintln!("copy: {e}");
+                        "No se pudo copiar al portapapeles. Inténtalo de nuevo.".into()
+                    }
                 });
             }
         }));
@@ -225,7 +228,24 @@ impl App {
         }));
         window.on_remove_model(with_id(|app, id| app.remove_model(id)));
         window.on_select_model(with_id(|app, id| app.select_model(id)));
-        window.on_apply_hotkey(with_id(|app, spec| app.apply_hotkey(spec)));
+        window.on_start_hotkey_capture(with(|app| app.start_hotkey_capture()));
+        window.on_cancel_hotkey_capture(with(|app| app.end_hotkey_capture(true)));
+        window.on_reset_hotkey(with(|app| {
+            app.end_hotkey_capture(false);
+            app.apply_hotkey(settings::default_hotkey());
+        }));
+        let app = Rc::downgrade(self);
+        window.on_hotkey_key(move |text, control, alt, shift, meta| {
+            if let Some(app) = app.upgrade() {
+                let mods = hotkey::Mods {
+                    control,
+                    alt,
+                    shift,
+                    meta,
+                };
+                app.on_hotkey_key(text.as_str(), mods);
+            }
+        });
     }
 
     // ----- Dictation -------------------------------------------------------
@@ -291,7 +311,12 @@ impl App {
             }
             Err(e) => {
                 window.set_phase(Phase::Failed);
-                window.set_status(format!("No se pudo abrir el micrófono: {e}").into());
+                eprintln!("microphone: {e}");
+                window.set_status(
+                    "No se pudo abrir el micrófono. Comprueba que hay uno conectado y que \
+                     LocuazFlow tiene permiso para usarlo."
+                        .into(),
+                );
             }
         }
     }
@@ -312,7 +337,12 @@ impl App {
             Ok(audio) => audio,
             Err(e) => {
                 window.set_phase(Phase::Failed);
-                window.set_status(format!("Error del micrófono: {e}").into());
+                eprintln!("microphone: {e}");
+                window.set_status(
+                    "El micrófono dejó de responder. Vuelve a intentarlo; si sigue fallando, \
+                     revisa que esté conectado."
+                        .into(),
+                );
                 return;
             }
         };
@@ -358,7 +388,12 @@ impl App {
             Ok(r) => r,
             Err(e) => {
                 window.set_phase(Phase::Failed);
-                window.set_status(format!("Error al transcribir: {e}").into());
+                eprintln!("transcription: {e}");
+                window.set_status(
+                    "No se pudo transcribir la grabación. Vuelve a intentarlo; si sigue \
+                     fallando, prueba otro modelo en la pestaña Modelos."
+                        .into(),
+                );
                 return;
             }
         };
@@ -401,7 +436,12 @@ impl App {
             }
             Err(e) => {
                 window.set_phase(Phase::Failed);
-                window.set_status(format!("No se pudo insertar el texto: {e}").into());
+                eprintln!("insert: {e}");
+                window.set_status(
+                    "No se pudo escribir el texto en la otra app. Lo tienes en la pestaña \
+                     Dictado: usa «Copiar texto»."
+                        .into(),
+                );
             }
         }
     }
@@ -432,7 +472,13 @@ impl App {
             return;
         }
         let Some(kind) = EngineKind::parse(&entry.engine) else {
-            window.set_status(format!("Motor desconocido: {}", entry.engine).into());
+            window.set_status(
+                format!(
+                    "Esta versión de LocuazFlow no sabe usar {}. Elige otro modelo.",
+                    entry.name
+                )
+                .into(),
+            );
             return;
         };
         let options = {
@@ -475,7 +521,15 @@ impl App {
                     }
                     Err(e) => {
                         window.set_phase(Phase::Failed);
-                        window.set_status(format!("No se pudo cargar el modelo: {e}").into());
+                        eprintln!("model load: {e}");
+                        window.set_status(
+                            format!(
+                                "No se pudo cargar {}. Prueba a borrarlo y descargarlo de nuevo \
+                                 en la pestaña Modelos.",
+                                entry.name
+                            )
+                            .into(),
+                        );
                     }
                 }
             });
@@ -561,7 +615,10 @@ impl App {
                     });
                 });
             });
-            let result = result.map(|_| ()).map_err(|e| e.to_string());
+            let result = result.map(|_| ()).map_err(|e| {
+                eprintln!("download {}: {e}", entry.id);
+                download_error(&e)
+            });
             on_app(move |app| app.download_finished(&entry, result));
         });
     }
@@ -590,7 +647,7 @@ impl App {
             }
             Err(e) => {
                 window.set_phase(Phase::Failed);
-                window.set_status(format!("No se pudo descargar {}: {e}", entry.name).into());
+                window.set_status(format!("No se pudo descargar {}. {e}", entry.name).into());
             }
         }
     }
@@ -602,7 +659,15 @@ impl App {
         if let Some(window) = self.window.upgrade() {
             window.set_status(match self.store.remove(entry) {
                 Ok(()) => format!("{} borrado.", entry.name).into(),
-                Err(e) => format!("No se pudo borrar {}: {e}", entry.name).into(),
+                Err(e) => {
+                    eprintln!("remove {}: {e}", entry.id);
+                    format!(
+                        "No se pudo borrar {}. Cierra otras apps que puedan estar usándolo \
+                         e inténtalo de nuevo.",
+                        entry.name
+                    )
+                    .into()
+                }
             });
         }
         self.refresh_models();
@@ -631,7 +696,7 @@ impl App {
         };
         let result = match self.hotkeys.borrow_mut().as_mut() {
             Some(hotkeys) => hotkeys.set(spec),
-            None => Err("atajos no inicializados".into()),
+            None => Err("Los atajos globales no están disponibles en esta sesión.".into()),
         };
         match result {
             Ok(label) => {
@@ -645,8 +710,74 @@ impl App {
                 }
             }
             Err(e) => {
-                window.set_hotkey_label(format!("sin atajo ({e})").into());
+                // The saved shortcut failed at start-up: there is none.
+                if window.get_hotkey_label().is_empty() {
+                    window.set_hotkey_label("sin atajo".into());
+                    window.set_hotkey_text(SharedString::new());
+                }
                 window.set_status(e.into());
+            }
+        }
+    }
+
+    /// The user clicked the shortcut field: listen for the next combination.
+    fn start_hotkey_capture(&self) {
+        if let Some(hotkeys) = self.hotkeys.borrow_mut().as_mut() {
+            hotkeys.suspend();
+        }
+        if let Some(window) = self.window.upgrade() {
+            window.set_capturing_hotkey(true);
+            // The status line below is a hint now, not an error.
+            if window.get_phase() == Phase::Failed && !self.loading.get() {
+                window.set_phase(Phase::Idle);
+            }
+            window.set_hotkey_preview(SharedString::new());
+            window.set_status("Pulsa la combinación que quieras usar. Esc cancela.".into());
+        }
+    }
+
+    /// Stops listening; with `restore`, the old shortcut works again.
+    fn end_hotkey_capture(&self, restore: bool) {
+        let Some(window) = self.window.upgrade() else {
+            return;
+        };
+        if !window.get_capturing_hotkey() {
+            return;
+        }
+        window.set_capturing_hotkey(false);
+        window.set_hotkey_preview(SharedString::new());
+        if restore {
+            if let Some(hotkeys) = self.hotkeys.borrow_mut().as_mut() {
+                hotkeys.resume();
+            }
+            window.set_status(format!("Atajo sin cambios: {}.", window.get_hotkey_label()).into());
+        }
+    }
+
+    fn on_hotkey_key(&self, text: &str, mods: hotkey::Mods) {
+        let Some(window) = self.window.upgrade() else {
+            return;
+        };
+        if !window.get_capturing_hotkey() {
+            return;
+        }
+        match hotkey::capture(text, mods) {
+            hotkey::Captured::Partial(held) => {
+                let preview = if held.is_empty() {
+                    held
+                } else {
+                    format!("{held}+…")
+                };
+                window.set_hotkey_preview(preview.into());
+            }
+            hotkey::Captured::Cancel => self.end_hotkey_capture(true),
+            hotkey::Captured::Invalid(reason) => {
+                window.set_hotkey_preview(SharedString::new());
+                window.set_status(reason.into());
+            }
+            hotkey::Captured::Done(spec) => {
+                self.end_hotkey_capture(false);
+                self.apply_hotkey(&spec);
             }
         }
     }
@@ -693,8 +824,33 @@ impl App {
         if let Err(e) = self.settings.borrow().save()
             && let Some(w) = self.window.upgrade()
         {
-            w.set_status(format!("No se pudieron guardar los ajustes: {e}").into());
+            eprintln!("settings: {e}");
+            w.set_status(
+                "No se pudieron guardar los ajustes; se usarán solo hasta que cierres la app."
+                    .into(),
+            );
         }
+    }
+}
+
+/// A download failure in words for the user (the details go to stderr).
+fn download_error(error: &locuazflow_models::ModelError) -> String {
+    use locuazflow_models::ModelError;
+    match error {
+        ModelError::Network(_) => {
+            "No hubo conexión con el servidor. Comprueba tu conexión a internet e inténtalo \
+             de nuevo."
+                .into()
+        }
+        ModelError::HashMismatch { .. } => {
+            "El archivo llegó dañado o incompleto, así que se descartó. Inténtalo de nuevo.".into()
+        }
+        ModelError::Io(_) => {
+            "No se pudo guardar en el disco. Comprueba que queda espacio libre.".into()
+        }
+        ModelError::Archive(_) => "No se pudo descomprimir el modelo. Inténtalo de nuevo.".into(),
+        ModelError::Cancelled => "Descarga cancelada.".into(),
+        _ => "Algo falló durante la descarga. Inténtalo de nuevo.".into(),
     }
 }
 
