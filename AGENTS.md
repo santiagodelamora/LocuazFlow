@@ -74,7 +74,7 @@ The roadmap is in the [README](README.md#roadmap). As of December 2026:
 |---|---|
 | 0 — Foundations | Done: repo, CI, community files, CLI prototype, [benchmark](docs/benchmarks/phase-0.md). |
 | 1 — Desktop MVP | Done in `develop`: global shortcut → record → transcribe → paste, model manager, Windows installer (Inno Setup + portable zip built by CI). [Benchmark](docs/benchmarks/phase-1.md): Parakeet v3 1.4 % WER in Spanish, ~24× real time on 4 CPU cores. |
-| 2 — Desktop 1.0 | Not started: live partial text, personal dictionary, voice commands, Notes, signed installers, core exposed via UniFFI. |
+| 2 — Desktop 1.0 | Mostly not started: live partial text, personal dictionary, voice commands, Notes, signed installers. Done early for Android: the core is exposed via UniFFI (`crates/locuazflow-ffi`). |
 | 3 — Android | Started: dictation keyboard (InputMethodService) + Kotlin setup screen in `apps/android`, APK built by CI and self-tested in an emulator. Notes app (Slint) not started. See [apps/android/README.md](apps/android/README.md). |
 | 4 — iOS | A Slint prototype runs in the iOS simulator in CI (see below). Keyboard extension and real-device build not started. |
 | 5 — Extras | Ideas only. |
@@ -176,19 +176,16 @@ ADRs give.
 
 - Phase 2 (desktop 1.0): live partial text, tray icon, personal dictionary,
   voice commands, Notes (start with the automatic history from ADR 0004),
-  signed installers, UniFFI layer (`locuazflow-ffi`), shared UI crate
-  (`locuazflow-ui`).
-- Android (phase 3): try the keyboard on a real phone; Notes app in Slint;
+  signed installers, shared UI crate (`locuazflow-ui`).
+- Android (phase 3): try the keyboard and the real microphone on a phone
+  (only the emulator self-test has run so far); Notes app in Slint;
   history (ADR 0004); release signing with a secret key instead of the
   public development key; F-Droid. Note: on Android the model download uses
   Mozilla's roots (`webpki-roots`) because `rustls-platform-verifier` needs
   JNI set-up there.
-- Mobile: iOS keyboard extension and
-  signing for real devices, which needs an Apple Developer account (phase
-  4). iOS keyboard extensions cannot use the microphone, so recording must
+- iOS (phase 4): keyboard extension and signing for real devices, which
+  needs an Apple Developer account. iOS keyboard extensions cannot use the microphone, so recording must
   happen in the main app.
 - Idea: clean up or format the transcribed text with a small local model
   (phase 5 "optional local LLM formatting"). Not designed yet: propose it
   in an issue or ADR first.
-- The README status line still says there are no installers; the Windows
-  installer now exists.

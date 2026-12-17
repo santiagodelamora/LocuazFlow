@@ -75,7 +75,7 @@ La hoja de ruta está en el [README](README.es.md). A diciembre de 2026:
 |---|---|
 | 0 — Cimientos | Hecha: repo, CI, archivos de comunidad, prototipo CLI, [benchmark](docs/benchmarks/phase-0.es.md). |
 | 1 — MVP de escritorio | Hecha en `develop`: atajo global → grabar → transcribir → pegar, gestor de modelos, instalador de Windows (Inno Setup + zip portable generados en CI). [Benchmark](docs/benchmarks/phase-1.es.md): Parakeet v3 1,4 % de WER en español, ~24× tiempo real en 4 núcleos de CPU. |
-| 2 — Escritorio 1.0 | Sin empezar: texto parcial en vivo, diccionario personal, comandos de voz, Notas, instaladores firmados, núcleo expuesto con UniFFI. |
+| 2 — Escritorio 1.0 | Casi sin empezar: texto parcial en vivo, diccionario personal, comandos de voz, Notas, instaladores firmados. Adelantado para Android: el núcleo ya está expuesto con UniFFI (`crates/locuazflow-ffi`). |
 | 3 — Android | Empezada: teclado de dictado (InputMethodService) + pantalla de configuración en Kotlin en `apps/android`; CI compila el APK y lo prueba en un emulador. App de Notas (Slint) sin empezar. Ver [apps/android/README.es.md](apps/android/README.es.md). |
 | 4 — iOS | Un prototipo en Slint corre en el simulador de iOS en CI (ver abajo). Extensión de teclado y compilación para dispositivo real sin empezar. |
 | 5 — Extras | Solo ideas. |
@@ -183,19 +183,17 @@ ADR.
 
 - Fase 2 (escritorio 1.0): texto parcial en vivo, icono en la bandeja,
   diccionario personal, comandos de voz, Notas (empezando por el historial
-  automático del ADR 0004), instaladores firmados, capa UniFFI
-  (`locuazflow-ffi`), crate de interfaz compartida (`locuazflow-ui`).
-- Android (fase 3): probar el teclado en un teléfono real; app de Notas en
+  automático del ADR 0004), instaladores firmados, crate de interfaz
+  compartida (`locuazflow-ui`).
+- Android (fase 3): probar el teclado y el micrófono real en un teléfono
+  (hasta ahora solo se ejecutó la prueba en el emulador); app de Notas en
   Slint; historial (ADR 0004); firma de lanzamientos con una clave secreta
   en vez de la clave pública de desarrollo; F-Droid. Nota: en Android la
   descarga del modelo usa los certificados de Mozilla (`webpki-roots`)
   porque `rustls-platform-verifier` necesita configurarse por JNI allí.
-- Móvil: extensión de teclado de iOS y
-  firma para dispositivos reales, que requiere una cuenta de Apple Developer
-  (fase 4). Las extensiones de teclado de iOS no pueden usar el micrófono,
+- iOS (fase 4): extensión de teclado y firma para dispositivos reales, que
+  requiere una cuenta de Apple Developer. Las extensiones de teclado de iOS no pueden usar el micrófono,
   así que la grabación debe hacerse en la app principal.
 - Idea: limpiar o dar formato al texto transcrito con un modelo local
   pequeño (el «formato con LLM local opcional» de la fase 5). Aún sin
   diseñar: proponlo antes en un issue o ADR.
-- La línea de estado del README todavía dice que no hay instaladores; el
-  instalador de Windows ya existe.

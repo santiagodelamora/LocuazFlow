@@ -7,9 +7,12 @@ GPL-3.0-or-later.
 
 [Leer en español](README.es.md)
 
-> **Status: phase 1 (desktop MVP).** The desktop app dictates into any app
-> with a global shortcut and downloads its own models. There are no
-> installers yet: build it from source. See the [roadmap](#roadmap).
+> **Status: phase 1 (desktop MVP) done; phase 3 (Android) started.** The
+> desktop app dictates into any app with a global shortcut and downloads its
+> own models. Windows has an unsigned installer built by CI (artifacts of the
+> "Windows installer" workflow); macOS and Linux build from source. On
+> Android, a dictation keyboard is in testing: CI builds the APK
+> ([guide](apps/android/README.md)). See the [roadmap](#roadmap).
 
 ![LocuazFlow desktop app after dictating Spanish offline](docs/images/desktop-phase1.png)
 
