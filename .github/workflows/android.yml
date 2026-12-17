@@ -55,12 +55,16 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: android
-      # See AGENTS.md: a partial cache hit can restore sherpa-onnx-sys's
-      # build-script output without the libraries it needs.
+      # See AGENTS.md: a cache hit can restore sherpa-onnx-sys's build-script
+      # output without the libraries it links against. Newer Cargo keeps
+      # build scripts in build/<crate>/<hash>/ rather than
+      # build/<crate>-<hash>/, so match both layouts.
       - name: Reset sherpa-onnx build cache
         run: |
-          find target -path '*/build/sherpa-onnx-sys-*' -prune -exec rm -rf {} + 2>/dev/null || true
-          find target -path '*/.fingerprint/sherpa-onnx-sys-*' -prune -exec rm -rf {} + 2>/dev/null || true
+          if [ -d target ]; then
+            find target -name 'sherpa-onnx-sys*' -prune -exec rm -rf {} +
+          fi
+          rm -rf target/sherpa-onnx-prebuilt
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
