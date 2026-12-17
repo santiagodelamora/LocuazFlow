@@ -12,6 +12,17 @@ LocuazFlow is built so that your voice and your text stay on your device.
 - Run the speech model locally, on your CPU or GPU.
 - Store settings locally.
 
+## Planned: Notes
+
+The planned Notes section ([ADR 0004](docs/adr/0004-notes.md)) will be the
+first feature that keeps your text on disk: a dictation history, your notes
+and recordings, in a file inside the app's private data directory. Before it
+ships, this document will say exactly what is stored, for how long, and how
+to delete it. The plan already commits to: history that you can pause or
+turn off, a retention period you choose, no record of which app received
+the text, no audio kept unless you ask for it, and no copy leaving the
+device except the exports you make yourself.
+
 ## What the apps never do
 
 - Send audio, text, usage data, crash reports or identifiers anywhere.

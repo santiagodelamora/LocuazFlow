@@ -53,8 +53,10 @@ apps/
 docs/adr/             architecture decision records
 ```
 
-Planned crates: `locuazflow-ui` (shared `.slint` components) and
-`locuazflow-ffi` (UniFFI bindings for the Android and iOS keyboards).
+Planned crates: `locuazflow-ui` (shared `.slint` components),
+`locuazflow-ffi` (UniFFI bindings for the Android and iOS keyboards) and
+`locuazflow-notes` (local, searchable store for dictation history, notes and
+recordings; see [ADR 0004](docs/adr/0004-notes.md)).
 
 ## Models
 
@@ -105,10 +107,15 @@ platform and set `SHERPA_ONNX_ARCHIVE_DIR` to the folder that holds it.
 |---|---|---|
 | 0 — Foundations | Repo, CI, community files, CLI prototype | Spanish faster than real time ✅ |
 | 1 — Desktop MVP | Global shortcut → record → transcribe → paste into any app; model manager | Public v0.1 |
-| 2 — Desktop 1.0 | Live partial text, personal dictionary, voice commands, signed installers | Stable v1.0, core exposed via UniFFI |
-| 3 — Android | Voice-notes app + system keyboard; F-Droid | Usable daily on a mid-range phone |
-| 4 — iOS | App that records + keyboard extension that inserts text | All four front ends published |
-| 5 — Extras | Streaming models, more languages, optional local LLM formatting | Community-driven |
+| 2 — Desktop 1.0 | Live partial text, personal dictionary, voice commands, Notes (searchable dictation history and notes), signed installers | Stable v1.0, core exposed via UniFFI |
+| 3 — Android | Notes app + system keyboard; F-Droid | Usable daily on a mid-range phone |
+| 4 — iOS | Notes app that records + keyboard extension that inserts text | All four front ends published |
+| 5 — Extras | Streaming models, more languages, long recordings (meetings) in Notes, optional local LLM formatting and summaries | Community-driven |
+
+**Notes** is a planned notetaker inside the apps: every dictation is kept in
+a local, searchable history, and you can write longer notes or record
+meetings by voice and export them to Markdown. Nothing leaves the device.
+See the proposal in [ADR 0004](docs/adr/0004-notes.md).
 
 ## Contributing
 
