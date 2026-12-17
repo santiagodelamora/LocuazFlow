@@ -6,6 +6,8 @@ Thanks for helping! You can write issues, pull requests and reviews in
 **English or Spanish** — whichever you are more comfortable with. Nobody has to translate their
 message: maintainers reply in the language you wrote in.
 
+Using an AI coding agent? Point it to [AGENTS.md](AGENTS.md) first.
+
 ## Ground rules
 
 1. **Nothing leaves the device.** No analytics, crash reporting, update
