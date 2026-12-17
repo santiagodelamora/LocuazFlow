@@ -15,6 +15,11 @@ adb wait-for-device
 adb shell getprop ro.build.version.release
 adb install -r "$apk"
 adb shell pm grant "$pkg" android.permission.RECORD_AUDIO
+# The input method service may take a moment to notice the new package.
+for _ in $(seq 1 30); do
+    adb shell ime list -a -s | grep -q "$pkg/" && break
+    sleep 1
+done
 adb shell ime enable "$pkg/.DictationKeyboard"
 adb shell ime set "$pkg/.DictationKeyboard"
 adb shell settings get secure default_input_method
