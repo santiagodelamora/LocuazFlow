@@ -4,3 +4,4 @@
 *.gguf
 /models/downloaded/
 .DS_Store
+/documentacion/*
