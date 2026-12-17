@@ -31,7 +31,7 @@ microphone, the model and the text on the device:
 | Platform | Front end | Status |
 |---|---|---|
 | Windows, macOS, Linux | Desktop app (Slint) | MVP: shortcut, paste, model downloads ([guide](docs/desktop.md)) |
-| Android | App (Slint) + system keyboard (Kotlin) | Phase 3 |
+| Android | Dictation keyboard (Kotlin) + setup app; Notes app (Slint) later | Phase 3 started: test builds from CI ([guide](apps/android/README.md)) |
 | iOS | App (Slint) + keyboard extension (Swift) | Phase 4 |
 | Any | `locuazflow` command-line prototype | Works today |
 
@@ -46,15 +46,19 @@ crates/
   locuazflow-engine   SpeechEngine trait + backends: sherpa-onnx, whisper.cpp
   locuazflow-text     post-processing: voice commands, capitalisation
   locuazflow-models   model catalog (models/catalog.toml) and SHA-256 checks
+  locuazflow-ffi      UniFFI bindings for the Android and iOS apps and keyboards
 apps/
   cli                 `locuazflow` prototype: transcribe, bench, record, models
   desktop             Slint desktop app
-  mobile              Slint phone app (iOS prototype; Android later)
+  mobile              Slint phone app (iOS prototype)
+  android             Android dictation keyboard and setup app (Kotlin, Gradle)
 docs/adr/             architecture decision records
 ```
 
-Planned crates: `locuazflow-ui` (shared `.slint` components),
-`locuazflow-ffi` (UniFFI bindings for the Android and iOS keyboards) and
+`crates/locuazflow-ffi` exposes the core to Kotlin (and later Swift)
+through UniFFI; `tools/uniffi-bindgen` generates the bindings.
+
+Planned crates: `locuazflow-ui` (shared `.slint` components) and
 `locuazflow-notes` (local, searchable store for dictation history, notes and
 recordings; see [ADR 0004](docs/adr/0004-notes.md)).
 

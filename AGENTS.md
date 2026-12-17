@@ -22,8 +22,8 @@ Main decisions (see `docs/adr/`):
   (ONNX) models in the catalog; whisper.cpp as an optional backend
   ([ADR 0001](docs/adr/0001-speech-engines.md)).
 - UI: Slint (GPLv3 option) on desktop and mobile; Android and iOS keyboards
-  will be Kotlin/Swift on top of the Rust core through UniFFI
-  ([ADR 0002](docs/adr/0002-ui-slint.md)).
+  are Kotlin/Swift on top of the Rust core through UniFFI
+  (`crates/locuazflow-ffi`, [ADR 0002](docs/adr/0002-ui-slint.md)).
 - Notes / notetaker: SQLite + FTS5, Markdown export, history on by default
   with 30-day retention ([ADR 0004](docs/adr/0004-notes.md), accepted, not
   implemented yet).
@@ -63,7 +63,8 @@ Main decisions (see `docs/adr/`):
 
    `deny.toml` (cargo-deny) restricts licences: for example the `dirs` crate
    was avoided because its dependency `option-ext` is MPL-2.0; per-user paths
-   live in `locuazflow_core::paths`.
+   live in `locuazflow_core::paths`. The only MPL-2.0 exception is UniFFI
+   (its crates are listed one by one in `deny.toml`).
 
 ## State by phase
 
@@ -74,7 +75,7 @@ The roadmap is in the [README](README.md#roadmap). As of December 2026:
 | 0 — Foundations | Done: repo, CI, community files, CLI prototype, [benchmark](docs/benchmarks/phase-0.md). |
 | 1 — Desktop MVP | Done in `develop`: global shortcut → record → transcribe → paste, model manager, Windows installer (Inno Setup + portable zip built by CI). [Benchmark](docs/benchmarks/phase-1.md): Parakeet v3 1.4 % WER in Spanish, ~24× real time on 4 CPU cores. |
 | 2 — Desktop 1.0 | Not started: live partial text, personal dictionary, voice commands, Notes, signed installers, core exposed via UniFFI. |
-| 3 — Android | Not started. |
+| 3 — Android | Started: dictation keyboard (InputMethodService) + Kotlin setup screen in `apps/android`, APK built by CI and self-tested in an emulator. Notes app (Slint) not started. See [apps/android/README.md](apps/android/README.md). |
 | 4 — iOS | A Slint prototype runs in the iOS simulator in CI (see below). Keyboard extension and real-device build not started. |
 | 5 — Extras | Ideas only. |
 
@@ -109,6 +110,7 @@ ADRs give.
 |---|---|
 | `ci.yml` | fmt, clippy (`-D warnings`), tests, whisper.cpp build. |
 | `windows-installer.yml` | Builds the Windows installer and portable zip on every push to `develop` (artifacts); a `v*` tag publishes a release. No code signing yet, so SmartScreen warns. |
+| `android.yml` | Builds the Rust core with cargo-ndk (`apps/android/build-core.sh`), the APK with Gradle, and runs `SelfTestActivity` in an x86_64 emulator (downloads the model through the app, transcribes `test_wavs/es.wav`). Uploads the APK as `LocuazFlow-android-apk` and prints small base64 screenshots to the log. |
 | `ios.yml` | Builds the mobile app for the iOS simulator and device (unsigned) on macOS runners, runs it in the simulator and prints small base64 screenshots to the log. Used because the maintainer has no Mac. |
 
 ## Testing without hardware
@@ -128,6 +130,14 @@ ADRs give.
   `.app` without Xcode. The app looks for models in
   `$HOME/Documents/models` inside its container; CI copies one there with
   `simctl get_app_container`.
+- **Android:** only through `android.yml` here (this kind of sandbox often
+  cannot reach `dl.google.com`, so no SDK/NDK or Android Gradle plugin).
+  Kotlin can still be type-checked locally: compile the sources with
+  `kotlinc` against Robolectric's `android-all` jar from Maven Central plus
+  `jna.jar`, the generated bindings (`cargo run -p uniffi-bindgen -- generate
+  --library target/debug/liblocuazflow_ffi.so --language kotlin`) and a stub
+  `R`/`BuildConfig`. `crates/locuazflow-ffi/tests/end_to_end.rs` (ignored by
+  default) runs the app's download → load → transcribe path on the host.
 - **Test audio:** Spanish clips for the benchmark were synthesised with
   Piper through the `sherpa-onnx` Python package (in 2.0.4, pass espeak-ng
   phonemes via `GenerationConfig.phoneme_codepoints`).
@@ -152,8 +162,10 @@ ADRs give.
   `locuazflow-desktop --toggle` can be bound to a compositor shortcut.
 - **iOS simulator:** Slint (winit + Skia/Metal) starts full screen;
   Parakeet v3 transcribes the sample Spanish clip like on desktop.
+- **Android emulator:** see `android.yml`; the emulator has no real
+  microphone, so `AudioRecord` capture is only tested on phones.
 - **Not tested yet:** real microphone on macOS (Accessibility permission),
-  native Wayland, Android, iOS microphone, real iPhone.
+  native Wayland, a real Android phone, iOS microphone, real iPhone.
 
 ## Open work and ideas
 
@@ -161,7 +173,12 @@ ADRs give.
   voice commands, Notes (start with the automatic history from ADR 0004),
   signed installers, UniFFI layer (`locuazflow-ffi`), shared UI crate
   (`locuazflow-ui`).
-- Mobile: Android app and keyboard (phase 3); iOS keyboard extension and
+- Android (phase 3): try the keyboard on a real phone; Notes app in Slint;
+  history (ADR 0004); release signing with a secret key instead of the
+  public development key; F-Droid. Note: on Android the model download uses
+  Mozilla's roots (`webpki-roots`) because `rustls-platform-verifier` needs
+  JNI set-up there.
+- Mobile: iOS keyboard extension and
   signing for real devices, which needs an Apple Developer account (phase
   4). iOS keyboard extensions cannot use the microphone, so recording must
   happen in the main app.

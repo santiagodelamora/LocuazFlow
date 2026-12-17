@@ -41,7 +41,8 @@ apps no hacen ninguna conexión.
 El código de descarga está detrás de la feature de Cargo `download` de
 `locuazflow-models`. Envía un `GET` HTTPS simple con el agente de usuario
 `LocuazFlow` y nada más: ni identificadores ni cookies. Usa el almacén de
-certificados de tu sistema operativo y respeta la variable de entorno
+certificados de tu sistema operativo (en Android, los certificados raíz de
+Mozilla incluidos en la app) y respeta la variable de entorno
 `HTTPS_PROXY`. Una compilación sin esa feature (por ejemplo
 `cargo build -p locuazflow-cli --no-default-features --features sherpa`)
 no contiene ningún código de red.

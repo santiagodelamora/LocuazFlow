@@ -29,7 +29,7 @@ bajo la licencia GPL-3.0-or-later.
 | Plataforma | Interfaz | Estado |
 |---|---|---|
 | Windows, macOS, Linux | App de escritorio (Slint) | MVP: atajo, pegado y descarga de modelos ([guía](docs/desktop.es.md)) |
-| Android | App (Slint) + teclado del sistema (Kotlin) | Fase 3 |
+| Android | Teclado de dictado (Kotlin) + app de configuración; app de Notas (Slint) más adelante | Fase 3 empezada: versiones de prueba desde CI ([guía](apps/android/README.es.md)) |
 | iOS | App (Slint) + extensión de teclado (Swift) | Fase 4 |
 | Cualquiera | Prototipo `locuazflow` de línea de comandos | Funciona hoy |
 

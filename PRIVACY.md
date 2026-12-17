@@ -39,8 +39,9 @@ yourself and point the app at them; then the apps make no connection at all.
 The download code lives behind the `download` Cargo feature of
 `locuazflow-models`. It sends a plain HTTPS `GET` with the user agent
 `LocuazFlow` and nothing else: no identifiers, no cookies. It uses your
-operating system's certificate store and honours the `HTTPS_PROXY`
-environment variable. A build without the feature (for example
+operating system's certificate store (on Android, Mozilla's root
+certificates built into the app) and honours the `HTTPS_PROXY` environment
+variable. A build without the feature (for example
 `cargo build -p locuazflow-cli --no-default-features --features sherpa`)
 contains no network code at all.
 
