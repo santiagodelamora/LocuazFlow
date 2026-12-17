@@ -39,7 +39,7 @@ What you can do with them:
   subtitles.
 - **Pause history** for a moment, or turn it off entirely.
 
-Storage (proposed, pending the maintainer's choice): one SQLite file,
+Storage (chosen by the maintainer on 2026-12-17): one SQLite file,
 `notes.sqlite`, in the app's private data directory, through `rusqlite` with
 its bundled SQLite (MIT; SQLite is public domain). Full-text search uses
 SQLite's FTS5 with the `unicode61 remove_diacritics 2` tokenizer. The

@@ -39,8 +39,8 @@ Qué se puede hacer con ellas:
   subtítulos SRT/VTT.
 - **Pausar el historial** un momento, o desactivarlo del todo.
 
-Almacenamiento (propuesto, pendiente de la elección del mantenedor): un
-archivo SQLite, `notes.sqlite`, en el directorio de datos privado de la app,
+Almacenamiento (elegido por el mantenedor el 2026-12-17): un archivo
+SQLite, `notes.sqlite`, en el directorio de datos privado de la app,
 mediante `rusqlite` con SQLite incluido (MIT; SQLite es de dominio público).
 La búsqueda de texto completo usa FTS5 de SQLite con el tokenizador
 `unicode61 remove_diacritics 2`. El esquema tiene migraciones numeradas
