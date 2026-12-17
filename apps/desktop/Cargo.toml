@@ -27,9 +27,6 @@ serde.workspace = true
 slint.workspace = true
 toml.workspace = true
 
-[target.'cfg(windows)'.dependencies]
-windows-sys.workspace = true
-
 [build-dependencies]
 slint-build.workspace = true
 

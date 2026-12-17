@@ -183,8 +183,6 @@ component HotkeyField inherits Rectangle {
     callback start-capture();
     callback cancel-capture();
     callback key(text: string, control: bool, alt: bool, shift: bool, meta: bool);
-    // Modifiers still held after a key was released.
-    callback key-up(control: bool, alt: bool, shift: bool, meta: bool);
 
     min-height: 36px;
     horizontal-stretch: 1;
@@ -225,12 +223,7 @@ component HotkeyField inherits Rectangle {
             accept
         }
         key-released(event) => {
-            if !root.capturing {
-                return reject;
-            }
-            root.key-up(event.modifiers.control, event.modifiers.alt, event.modifiers.shift,
-                event.modifiers.meta);
-            accept
+            root.capturing ? accept : reject
         }
         focus-lost => {
             if root.capturing {
@@ -264,9 +257,7 @@ component SettingsTab inherits VerticalBox {
     callback start-hotkey-capture();
     callback cancel-hotkey-capture();
     callback hotkey-key(string, bool, bool, bool, bool);
-    callback hotkey-key-up(bool, bool, bool, bool);
     callback reset-hotkey();
-    in property <string> hotkey-hint;
     callback settings-changed();
 
     GroupBox {
@@ -282,7 +273,6 @@ component SettingsTab inherits VerticalBox {
                     start-capture => { root.start-hotkey-capture(); }
                     cancel-capture => { root.cancel-hotkey-capture(); }
                     key(text, control, alt, shift, meta) => { root.hotkey-key(text, control, alt, shift, meta); }
-                    key-up(control, alt, shift, meta) => { root.hotkey-key-up(control, alt, shift, meta); }
                 }
                 if root.capturing-hotkey: Button {
                     text: @tr("Cancelar");
@@ -294,7 +284,7 @@ component SettingsTab inherits VerticalBox {
                 }
             }
             Text {
-                text: root.hotkey-hint;
+                text: @tr("Haz clic en el recuadro y pulsa la combinación que quieras, por ejemplo Ctrl+Alt+Space o F9. Esc cancela.");
                 wrap: word-wrap;
                 font-size: 11px;
             }
@@ -389,9 +379,7 @@ export component AppWindow inherits Window {
     callback start-hotkey-capture();
     callback cancel-hotkey-capture();
     callback hotkey-key(string, bool, bool, bool, bool);
-    callback hotkey-key-up(bool, bool, bool, bool);
     callback reset-hotkey();
-    in property <string> hotkey-hint: @tr("Haz clic en el recuadro y pulsa la combinación que quieras, por ejemplo Ctrl+Alt+Space o F9. Esc cancela.");
     callback settings-changed();
 
     VerticalLayout {
@@ -436,9 +424,7 @@ export component AppWindow inherits Window {
                     start-hotkey-capture => { root.start-hotkey-capture(); }
                     cancel-hotkey-capture => { root.cancel-hotkey-capture(); }
                     hotkey-key(text, control, alt, shift, meta) => { root.hotkey-key(text, control, alt, shift, meta); }
-                    hotkey-key-up(control, alt, shift, meta) => { root.hotkey-key-up(control, alt, shift, meta); }
                     reset-hotkey => { root.reset-hotkey(); }
-                    hotkey-hint: root.hotkey-hint;
                     settings-changed => { root.settings-changed(); }
                 }
             }
