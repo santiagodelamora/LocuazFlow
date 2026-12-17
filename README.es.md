@@ -65,10 +65,15 @@ cargo run --release -p locuazflow-desktop
 |---|---|---|
 | 0 — Fundaciones | Repositorio, CI, archivos de comunidad, prototipo CLI | Español más rápido que tiempo real ✅ |
 | 1 — MVP escritorio | Atajo global → grabar → transcribir → pegar en cualquier app | v0.1 pública |
-| 2 — Escritorio 1.0 | Texto parcial en vivo, diccionario, comandos de voz, instaladores firmados | v1.0 estable |
-| 3 — Android | App de notas por voz + teclado del sistema; F-Droid | Uso diario en gama media |
-| 4 — iOS | App que graba + extensión de teclado | Las cuatro interfaces publicadas |
-| 5 — Extras | Modelos en streaming, más idiomas, LLM local opcional | Según la comunidad |
+| 2 — Escritorio 1.0 | Texto parcial en vivo, diccionario, comandos de voz, Notas (historial de dictados y notas con búsqueda), instaladores firmados | v1.0 estable |
+| 3 — Android | App de Notas + teclado del sistema; F-Droid | Uso diario en gama media |
+| 4 — iOS | App de Notas que graba + extensión de teclado | Las cuatro interfaces publicadas |
+| 5 — Extras | Modelos en streaming, más idiomas, grabaciones largas (reuniones) en Notas, LLM local opcional para formato y resúmenes | Según la comunidad |
+
+**Notas** es un notetaker previsto dentro de las apps: cada dictado queda en
+un historial local con búsqueda, y puedes escribir notas más largas o grabar
+reuniones por voz y exportarlas a Markdown. Nada sale del dispositivo.
+Consulta el diseño en el [ADR 0004](docs/adr/0004-notes.es.md).
 
 ## Contribuir
 

@@ -12,6 +12,18 @@ LocuazFlow está hecho para que tu voz y tu texto se queden en tu dispositivo.
 - Ejecutan el modelo de voz en local, en tu CPU o GPU.
 - Guardan la configuración en local.
 
+## Previsto: Notas
+
+La sección de Notas prevista ([ADR 0004](docs/adr/0004-notes.es.md)) será la
+primera función que guarde tu texto en disco: un historial de dictados, tus
+notas y grabaciones, en un archivo dentro del directorio de datos privado de
+la app. Antes de publicarla, este documento dirá exactamente qué se guarda,
+durante cuánto tiempo y cómo borrarlo. El plan ya se compromete a: un
+historial activado por defecto que puedes pausar o desactivar, un periodo de
+retención que eliges tú (30 días por defecto), no registrar en qué app se pegó el texto, no conservar audio salvo que
+lo pidas, y que ninguna copia salga del dispositivo salvo las exportaciones
+que hagas tú.
+
 ## Lo que las apps nunca hacen
 
 - Enviar audio, texto, datos de uso, reportes de errores o identificadores a
