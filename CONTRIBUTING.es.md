@@ -7,6 +7,8 @@
 tiene que traducir su mensaje: quien mantiene el proyecto responde en el
 idioma en que se le escribió.
 
+¿Usas un agente de programación con IA? Indícale que lea primero [AGENTS.es.md](AGENTS.es.md).
+
 ## Reglas básicas
 
 1. **Nada sale del dispositivo.** Ni analítica, ni reportes de errores, ni
