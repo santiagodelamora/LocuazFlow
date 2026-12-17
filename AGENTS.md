@@ -75,7 +75,7 @@ The roadmap is in the [README](README.md#roadmap). As of December 2026:
 | 0 — Foundations | Done: repo, CI, community files, CLI prototype, [benchmark](docs/benchmarks/phase-0.md). |
 | 1 — Desktop MVP | Done in `develop`: global shortcut → record → transcribe → paste, model manager, Windows installer (Inno Setup + portable zip built by CI). [Benchmark](docs/benchmarks/phase-1.md): Parakeet v3 1.4 % WER in Spanish, ~24× real time on 4 CPU cores. |
 | 2 — Desktop 1.0 | Mostly not started: live partial text, personal dictionary, voice commands, Notes, signed installers. Done early for Android: the core is exposed via UniFFI (`crates/locuazflow-ffi`). |
-| 3 — Android | Started: dictation keyboard (InputMethodService) + Kotlin setup screen in `apps/android`, APK built by CI and self-tested in an emulator. Notes app (Slint) not started. See [apps/android/README.md](apps/android/README.md). |
+| 3 — Android | Started: dictation keyboard (InputMethodService) + Kotlin setup screen in `apps/android`, APK built by CI and self-tested in an emulator; dictation works on the maintainer's phone. Notes app (Slint) not started. See [apps/android/README.md](apps/android/README.md). |
 | 4 — iOS | A Slint prototype runs in the iOS simulator in CI (see below). Keyboard extension and real-device build not started. |
 | 5 — Extras | Ideas only. |
 
@@ -169,16 +169,18 @@ ADRs give.
   Parakeet v3 transcribes the sample Spanish clip like on desktop.
 - **Android emulator:** see `android.yml`; the emulator has no real
   microphone, so `AudioRecord` capture is only tested on phones.
+- **Android phone (December 2026):** the maintainer installed the CI APK
+  on their own phone; dictating with the keyboard and the real microphone
+  works well.
 - **Not tested yet:** real microphone on macOS (Accessibility permission),
-  native Wayland, a real Android phone, iOS microphone, real iPhone.
+  native Wayland, iOS microphone, real iPhone.
 
 ## Open work and ideas
 
 - Phase 2 (desktop 1.0): live partial text, tray icon, personal dictionary,
   voice commands, Notes (start with the automatic history from ADR 0004),
   signed installers, shared UI crate (`locuazflow-ui`).
-- Android (phase 3): try the keyboard and the real microphone on a phone
-  (only the emulator self-test has run so far); Notes app in Slint;
+- Android (phase 3): Notes app in Slint;
   history (ADR 0004); release signing with a secret key instead of the
   public development key; F-Droid. Note: on Android the model download uses
   Mozilla's roots (`webpki-roots`) because `rustls-platform-verifier` needs
