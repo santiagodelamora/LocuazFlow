@@ -100,7 +100,12 @@ ADRs give.
   native static library sherpa-onnx-c-api"). The workflows delete
   `target/*/build/sherpa-onnx-sys-*`, its fingerprints and
   `target/sherpa-onnx-prebuilt` after restoring the cache. Keep that step if
-  you edit them.
+  you edit them. **Newer Cargo** (seen in December 2026 on CI's stable
+  toolchain) keeps build scripts in `build/<crate>/<hash>/` instead of
+  `build/<crate>-<hash>/`, so the old `sherpa-onnx-sys-*` pattern no longer
+  matches; `android.yml` deletes everything named `sherpa-onnx-sys*` under
+  `target/` (Android link error: "unable to find library
+  -lsherpa-onnx-c-api"). The other workflows may need the same fix.
 - Models are never committed; they go to the user data folder or to the
   ignored `models/downloaded/`.
 

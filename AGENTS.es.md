@@ -101,7 +101,12 @@ ADR.
   find native static library sherpa-onnx-c-api"). Los workflows borran
   `target/*/build/sherpa-onnx-sys-*`, sus fingerprints y
   `target/sherpa-onnx-prebuilt` tras restaurar la caché. Conserva ese paso si
-  los editas.
+  los editas. **Cargo reciente** (visto en diciembre de 2026 con el stable de
+  CI) guarda los build scripts en `build/<crate>/<hash>/` en vez de
+  `build/<crate>-<hash>/`, así que el patrón antiguo `sherpa-onnx-sys-*` ya no
+  coincide; `android.yml` borra todo lo que se llame `sherpa-onnx-sys*` dentro
+  de `target/` (error de enlace en Android: "unable to find library
+  -lsherpa-onnx-c-api"). Puede que los demás workflows necesiten lo mismo.
 - Los modelos nunca se suben al repo; van a la carpeta de datos del usuario o
   a `models/downloaded/`, que está ignorada.
 
