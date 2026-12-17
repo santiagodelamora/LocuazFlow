@@ -25,6 +25,8 @@ use locuazflow_models::download::{Progress, Stage, install};
 use locuazflow_models::{Catalog, ModelEntry, ModelStore};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 
+#[cfg(windows)]
+mod capture_windows;
 mod hotkey;
 mod insert;
 mod ipc;
@@ -70,6 +72,13 @@ struct App {
     busy: Cell<bool>,
     inserter: RefCell<Inserter>,
     hotkeys: RefCell<Option<hotkey::Hotkeys>>,
+    /// Modifiers held while recording a shortcut, for the "Ctrl+Alt+…" hint.
+    capture_peak: RefCell<String>,
+    /// Recording reads the keyboard through the Windows hook, not the window.
+    #[cfg(windows)]
+    raw_capture: Cell<bool>,
+    #[cfg(windows)]
+    raw_mods: Cell<hotkey::Mods>,
     downloads: RefCell<HashMap<String, Arc<AtomicBool>>>,
     models: Rc<VecModel<ModelRow>>,
     level_timer: Timer,
@@ -125,6 +134,11 @@ fn main() -> Result<(), slint::PlatformError> {
         busy: Cell::new(false),
         inserter: RefCell::new(Inserter::new()),
         hotkeys: RefCell::new(None),
+        capture_peak: RefCell::default(),
+        #[cfg(windows)]
+        raw_capture: Cell::new(false),
+        #[cfg(windows)]
+        raw_mods: Cell::default(),
         downloads: RefCell::default(),
         models: Rc::new(VecModel::default()),
         level_timer: Timer::default(),
@@ -183,6 +197,13 @@ impl App {
         window.set_models(ModelRc::from(self.models.clone()));
         window.set_models_dir(self.store.root().display().to_string().into());
         window.set_platform_note(platform_note().into());
+        if cfg!(windows) {
+            window.set_hotkey_hint(
+                "Haz clic en el recuadro y pulsa la combinación, por ejemplo Ctrl+Alt+Space o F9. \
+                 Esc cancela. Evita la tecla Win: Windows usa casi todas sus combinaciones."
+                    .into(),
+            );
+        }
     }
 
     fn wire_callbacks(self: &Rc<Self>, window: &AppWindow) {
@@ -244,6 +265,18 @@ impl App {
                     meta,
                 };
                 app.on_hotkey_key(text.as_str(), mods);
+            }
+        });
+        let app = Rc::downgrade(self);
+        window.on_hotkey_key_up(move |control, alt, shift, meta| {
+            if let Some(app) = app.upgrade() {
+                let mods = hotkey::Mods {
+                    control,
+                    alt,
+                    shift,
+                    meta,
+                };
+                app.on_hotkey_key_up(mods);
             }
         });
     }
@@ -706,7 +739,19 @@ impl App {
                 if changed {
                     self.settings.borrow_mut().hotkey = label.clone();
                     self.save_settings();
-                    window.set_status(format!("Atajo cambiado a {label}.").into());
+                    let uses_win =
+                        cfg!(windows) && label.split('+').any(|p| p.eq_ignore_ascii_case("win"));
+                    window.set_status(
+                        if uses_win {
+                            format!(
+                                "Atajo cambiado a {label}. Si Windows también abre algo con \
+                                 esa combinación, elige otra sin la tecla Win."
+                            )
+                        } else {
+                            format!("Atajo cambiado a {label}.")
+                        }
+                        .into(),
+                    );
                 }
             }
             Err(e) => {
@@ -734,6 +779,18 @@ impl App {
             window.set_hotkey_preview(SharedString::new());
             window.set_status("Pulsa la combinación que quieras usar. Esc cancela.".into());
         }
+        self.capture_peak.borrow_mut().clear();
+        #[cfg(windows)]
+        {
+            self.raw_mods.set(hotkey::Mods::default());
+            let hooked = capture_windows::start(|vk, pressed| {
+                on_app(move |app| app.on_raw_key(vk, pressed));
+            });
+            if !hooked {
+                eprintln!("keyboard hook unavailable; using window key events");
+            }
+            self.raw_capture.set(hooked);
+        }
     }
 
     /// Stops listening; with `restore`, the old shortcut works again.
@@ -746,6 +803,11 @@ impl App {
         }
         window.set_capturing_hotkey(false);
         window.set_hotkey_preview(SharedString::new());
+        self.capture_peak.borrow_mut().clear();
+        #[cfg(windows)]
+        if self.raw_capture.replace(false) {
+            capture_windows::stop();
+        }
         if restore {
             if let Some(hotkeys) = self.hotkeys.borrow_mut().as_mut() {
                 hotkeys.resume();
@@ -754,7 +816,43 @@ impl App {
         }
     }
 
+    /// A key press from the window while recording.
     fn on_hotkey_key(&self, text: &str, mods: hotkey::Mods) {
+        #[cfg(windows)]
+        if self.raw_capture.get() {
+            return; // The hook already reported it.
+        }
+        self.capture_press(text, mods);
+    }
+
+    /// A key release from the window while recording.
+    fn on_hotkey_key_up(&self, mods: hotkey::Mods) {
+        #[cfg(windows)]
+        if self.raw_capture.get() {
+            return;
+        }
+        self.capture_release(mods);
+    }
+
+    /// A key from the Windows keyboard hook while recording.
+    #[cfg(windows)]
+    fn on_raw_key(&self, vk: u32, pressed: bool) {
+        if !self.raw_capture.get() {
+            return;
+        }
+        // Keys a shortcut cannot use map to a character `capture` rejects.
+        let key = hotkey::key_from_vk(vk).unwrap_or('\u{FFFD}');
+        let mut mods = self.raw_mods.get();
+        hotkey::update_mods(&mut mods, key, pressed);
+        self.raw_mods.set(mods);
+        if pressed {
+            self.capture_press(&key.to_string(), mods);
+        } else {
+            self.capture_release(mods);
+        }
+    }
+
+    fn capture_press(&self, text: &str, mods: hotkey::Mods) {
         let Some(window) = self.window.upgrade() else {
             return;
         };
@@ -766,12 +864,14 @@ impl App {
                 let preview = if held.is_empty() {
                     held
                 } else {
+                    *self.capture_peak.borrow_mut() = held.clone();
                     format!("{held}+…")
                 };
                 window.set_hotkey_preview(preview.into());
             }
             hotkey::Captured::Cancel => self.end_hotkey_capture(true),
             hotkey::Captured::Invalid(reason) => {
+                self.capture_peak.borrow_mut().clear();
                 window.set_hotkey_preview(SharedString::new());
                 window.set_status(reason.into());
             }
@@ -779,6 +879,33 @@ impl App {
                 self.end_hotkey_capture(false);
                 self.apply_hotkey(&spec);
             }
+        }
+    }
+
+    /// Keeps the preview in step with the modifiers still held, so it never
+    /// stays at "Win+Alt+…" after the keys are released.
+    fn capture_release(&self, mods: hotkey::Mods) {
+        let Some(window) = self.window.upgrade() else {
+            return;
+        };
+        if !window.get_capturing_hotkey() {
+            return;
+        }
+        let held = hotkey::held_label(mods);
+        if !held.is_empty() {
+            window.set_hotkey_preview(format!("{held}+…").into());
+            return;
+        }
+        window.set_hotkey_preview(SharedString::new());
+        let peak = std::mem::take(&mut *self.capture_peak.borrow_mut());
+        if !peak.is_empty() {
+            window.set_status(
+                format!(
+                    "Solo llegó {peak}. Mantenlas pulsadas y añade una letra, un número, \
+                     Espacio o una tecla F. Esc cancela."
+                )
+                .into(),
+            );
         }
     }
 

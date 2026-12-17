@@ -146,41 +146,61 @@ pub struct Mods {
     pub meta: bool,
 }
 
-/// Turns a key event from the window (Slint's `KeyEvent.text` and its
-/// modifiers) into a shortcut in `global-hotkey` syntax.
-pub fn capture(text: &str, mods: Mods) -> Captured {
-    // Names as the user sees them on this system.
-    let (ctrl, cmd) = if cfg!(target_os = "macos") {
-        (mods.meta, mods.control)
-    } else {
-        (mods.control, mods.meta)
-    };
-    let super_name = if cfg!(windows) {
+/// `Win` on Windows, `Cmd` on macOS, `Super` elsewhere.
+fn super_name() -> &'static str {
+    if cfg!(windows) {
         "Win"
     } else if cfg!(target_os = "macos") {
         "Cmd"
     } else {
         "Super"
-    };
-    let alt_name = if cfg!(target_os = "macos") {
-        "Option"
+    }
+}
+
+/// Control and Super/Cmd as the user means them (Slint swaps them on macOS).
+fn user_mods(mods: Mods) -> (bool, bool) {
+    if cfg!(target_os = "macos") {
+        (mods.meta, mods.control)
     } else {
-        "Alt"
-    };
-    let mut parts: Vec<&str> = Vec::new();
+        (mods.control, mods.meta)
+    }
+}
+
+/// Names of the modifiers held, in the order they are written.
+fn held_parts(mods: Mods) -> Vec<&'static str> {
+    let (ctrl, cmd) = user_mods(mods);
+    let mut parts = Vec::new();
     if ctrl {
         parts.push("Ctrl");
     }
     if mods.alt {
-        parts.push(alt_name);
+        parts.push(if cfg!(target_os = "macos") {
+            "Option"
+        } else {
+            "Alt"
+        });
     }
     if mods.shift {
         parts.push("Shift");
     }
     if cmd {
-        parts.push(super_name);
+        parts.push(super_name());
     }
+    parts
+}
+
+/// The modifiers held right now, e.g. `Ctrl+Alt` (empty if none).
+pub fn held_label(mods: Mods) -> String {
+    held_parts(mods).join("+")
+}
+
+/// Turns a key event from the window (Slint's `KeyEvent.text` and its
+/// modifiers) into a shortcut in `global-hotkey` syntax.
+pub fn capture(text: &str, mods: Mods) -> Captured {
+    let mut parts: Vec<&str> = held_parts(mods);
     let held = parts.join("+");
+    let (ctrl, cmd) = user_mods(mods);
+    let super_name = super_name();
 
     let Some(c) = text.chars().next() else {
         return Captured::Partial(held);
@@ -235,6 +255,61 @@ pub fn capture(text: &str, mods: Mods) -> Captured {
     }
     parts.push(&key);
     Captured::Done(parts.join("+"))
+}
+
+/// Maps a Windows virtual-key code to the character Slint uses for the same
+/// key, so that keys read straight from Windows go through [`capture`] too.
+/// `None` for keys a shortcut cannot use.
+// Used by the Windows keyboard hook; tested on every system.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn key_from_vk(vk: u32) -> Option<char> {
+    Some(match vk {
+        0x10 | 0xA0 => '\u{10}', // Shift
+        0xA1 => '\u{15}',        // right Shift
+        0x11 | 0xA2 => '\u{11}', // Control
+        0xA3 => '\u{16}',        // right Control
+        // Right Alt counts as Alt: RegisterHotKey does not tell them apart.
+        0x12 | 0xA4 | 0xA5 => '\u{12}',
+        0x5B => '\u{17}',                          // left Windows key
+        0x5C => '\u{18}',                          // right Windows key
+        0x14 => '\u{14}',                          // Caps Lock
+        0x41..=0x5A => char::from_u32(vk + 0x20)?, // letters, as lowercase
+        0x30..=0x39 => char::from_u32(vk)?,        // digits
+        0x20 => ' ',
+        0x70..=0x87 => char::from_u32(0xF704 + vk - 0x70)?, // F1..F24
+        0x1B => '\u{1b}',
+        0x0D => '\u{0a}',
+        0x09 => '\u{09}',
+        0x08 => '\u{08}',
+        0x2E => '\u{7f}',
+        0x2D => '\u{F727}', // Insert
+        0x24 => '\u{F729}', // Home
+        0x23 => '\u{F72B}', // End
+        0x21 => '\u{F72C}', // Page Up
+        0x22 => '\u{F72D}', // Page Down
+        0x25 => '\u{F702}', // Left
+        0x26 => '\u{F700}', // Up
+        0x27 => '\u{F703}', // Right
+        0x28 => '\u{F701}', // Down
+        0x13 => '\u{F730}', // Pause
+        _ => return None,
+    })
+}
+
+/// Records a modifier key going down or up (Slint's key characters).
+/// Returns whether `key` is a modifier.
+// Used by the Windows keyboard hook; tested on every system.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn update_mods(mods: &mut Mods, key: char, pressed: bool) -> bool {
+    match key {
+        '\u{10}' | '\u{15}' => mods.shift = pressed,
+        '\u{11}' | '\u{16}' => mods.control = pressed,
+        '\u{12}' | '\u{13}' => mods.alt = pressed,
+        '\u{17}' | '\u{18}' => mods.meta = pressed,
+        '\u{14}' => {}
+        _ => return false,
+    }
+    true
 }
 
 /// Parses a shortcut, accepting `Super`/`Win` as well as `global-hotkey`'s
@@ -344,6 +419,48 @@ mod tests {
             panic!("Super+Space should be captured");
         };
         assert!(parse(&spec).is_ok(), "{spec}");
+    }
+
+    #[test]
+    fn windows_keys_go_through_capture() {
+        if cfg!(target_os = "macos") {
+            return;
+        }
+        let mut mods = Mods::default();
+        // Ctrl (0xA2) and Alt (0xA4) down, then D (0x44).
+        for vk in [0xA2, 0xA4] {
+            let key = key_from_vk(vk).unwrap();
+            assert!(update_mods(&mut mods, key, true));
+            assert!(matches!(
+                capture(&key.to_string(), mods),
+                Captured::Partial(_)
+            ));
+        }
+        assert_eq!(held_label(mods), "Ctrl+Alt");
+        let d = key_from_vk(0x44).unwrap();
+        assert!(!update_mods(&mut mods, d, true));
+        assert_eq!(
+            capture(&d.to_string(), mods),
+            Captured::Done("Ctrl+Alt+D".into())
+        );
+        // Win (0x5B) + F (0x46) is captured too, even though the shell
+        // would otherwise take it.
+        let mut win = Mods::default();
+        update_mods(&mut win, key_from_vk(0x5B).unwrap(), true);
+        let f = key_from_vk(0x46).unwrap().to_string();
+        let Captured::Done(spec) = capture(&f, win) else {
+            panic!("Win+F should be captured");
+        };
+        assert!(spec.ends_with("+F") && parse(&spec).is_ok(), "{spec}");
+        assert_eq!(
+            capture(&key_from_vk(0x78).unwrap().to_string(), Mods::default()),
+            Captured::Done("F9".into())
+        );
+        assert_eq!(key_from_vk(0xBA), None); // OEM key: layout-dependent
+        // Releasing every modifier empties the preview.
+        update_mods(&mut mods, key_from_vk(0xA2).unwrap(), false);
+        update_mods(&mut mods, key_from_vk(0xA4).unwrap(), false);
+        assert_eq!(held_label(mods), "");
     }
 
     #[test]
