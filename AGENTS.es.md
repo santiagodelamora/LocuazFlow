@@ -76,7 +76,7 @@ La hoja de ruta está en el [README](README.es.md). A diciembre de 2026:
 | 0 — Cimientos | Hecha: repo, CI, archivos de comunidad, prototipo CLI, [benchmark](docs/benchmarks/phase-0.es.md). |
 | 1 — MVP de escritorio | Hecha en `develop`: atajo global → grabar → transcribir → pegar, gestor de modelos, instalador de Windows (Inno Setup + zip portable generados en CI). [Benchmark](docs/benchmarks/phase-1.es.md): Parakeet v3 1,4 % de WER en español, ~24× tiempo real en 4 núcleos de CPU. |
 | 2 — Escritorio 1.0 | Casi sin empezar: texto parcial en vivo, diccionario personal, comandos de voz, Notas, instaladores firmados. Adelantado para Android: el núcleo ya está expuesto con UniFFI (`crates/locuazflow-ffi`). |
-| 3 — Android | Empezada: teclado de dictado (InputMethodService) + pantalla de configuración en Kotlin en `apps/android`; CI compila el APK y lo prueba en un emulador. App de Notas (Slint) sin empezar. Ver [apps/android/README.es.md](apps/android/README.es.md). |
+| 3 — Android | Empezada: teclado de dictado (InputMethodService) + pantalla de configuración en Kotlin en `apps/android`; CI compila el APK y lo prueba en un emulador; el dictado funciona en el teléfono del mantenedor. App de Notas (Slint) sin empezar. Ver [apps/android/README.es.md](apps/android/README.es.md). |
 | 4 — iOS | Un prototipo en Slint corre en el simulador de iOS en CI (ver abajo). Extensión de teclado y compilación para dispositivo real sin empezar. |
 | 5 — Extras | Solo ideas. |
 
@@ -175,9 +175,11 @@ ADR.
 - **Emulador de Android:** ver `android.yml`; el emulador no tiene
   micrófono real, así que la captura con `AudioRecord` solo se prueba en
   teléfonos.
+- **Teléfono Android (diciembre de 2026):** el mantenedor instaló el APK
+  de CI en su propio teléfono; dictar con el teclado y el micrófono real
+  funciona bien.
 - **Sin probar todavía:** micrófono real en macOS (permiso de
-  Accesibilidad), Wayland nativo, un teléfono Android real, micrófono en
-  iOS, iPhone real.
+  Accesibilidad), Wayland nativo, micrófono en iOS, iPhone real.
 
 ## Trabajo pendiente e ideas
 
@@ -185,9 +187,7 @@ ADR.
   diccionario personal, comandos de voz, Notas (empezando por el historial
   automático del ADR 0004), instaladores firmados, crate de interfaz
   compartida (`locuazflow-ui`).
-- Android (fase 3): probar el teclado y el micrófono real en un teléfono
-  (hasta ahora solo se ejecutó la prueba en el emulador); app de Notas en
-  Slint; historial (ADR 0004); firma de lanzamientos con una clave secreta
+- Android (fase 3): app de Notas en Slint; historial (ADR 0004); firma de lanzamientos con una clave secreta
   en vez de la clave pública de desarrollo; F-Droid. Nota: en Android la
   descarga del modelo usa los certificados de Mozilla (`webpki-roots`)
   porque `rustls-platform-verifier` necesita configurarse por JNI allí.
