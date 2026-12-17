@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.LocuazFlow" parent="android:Theme.Material.Light.DarkActionBar">
+        <item name="android:colorPrimary">#1F2340</item>
+        <item name="android:colorPrimaryDark">#1F2340</item>
+        <item name="android:colorAccent">@color/accent</item>
+    </style>
+    <style name="StepTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">24dp</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="StepBody">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+    <style name="StepStatus" parent="StepBody">
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="KeyboardKey">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_margin">3dp</item>
+        <item name="android:background">@drawable/key_background</item>
+        <item name="android:textColor">@color/kb_text</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:tint">@color/kb_text</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:soundEffectsEnabled">true</item>
+    </style>
+</resources>

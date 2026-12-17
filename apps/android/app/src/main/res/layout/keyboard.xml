@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/kb_background"
+    android:orientation="vertical"
+    android:paddingStart="4dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="4dp"
+    android:paddingBottom="6dp">
+
+    <TextView
+        android:id="@+id/status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:minLines="2"
+        android:maxLines="2"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:textColor="@color/kb_text_dim"
+        android:textSize="14sp" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="128dp">
+
+        <ImageView
+            android:id="@+id/mic"
+            android:layout_width="88dp"
+            android:layout_height="88dp"
+            android:layout_gravity="center"
+            android:background="@drawable/mic_idle"
+            android:clickable="true"
+            android:contentDescription="@string/kb_mic"
+            android:focusable="true"
+            android:scaleType="center"
+            android:src="@drawable/ic_mic" />
+
+        <TextView
+            android:id="@+id/cancel"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_gravity="end|center_vertical"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/key_background"
+            android:gravity="center"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:text="@string/kb_cancel"
+            android:textColor="@color/kb_text"
+            android:textSize="15sp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="54dp"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/key_switch"
+            style="@style/KeyboardKey"
+            android:contentDescription="@string/kb_switch"
+            android:src="@drawable/ic_language" />
+
+        <Button
+            android:id="@+id/key_comma"
+            style="@style/KeyboardKey"
+            android:text=","
+            android:textAllCaps="false" />
+
+        <Button
+            android:id="@+id/key_space"
+            style="@style/KeyboardKey"
+            android:layout_weight="3"
+            android:contentDescription="@string/kb_space"
+            android:text="" />
+
+        <Button
+            android:id="@+id/key_period"
+            style="@style/KeyboardKey"
+            android:text="."
+            android:textAllCaps="false" />
+
+        <ImageButton
+            android:id="@+id/key_backspace"
+            style="@style/KeyboardKey"
+            android:contentDescription="@string/kb_backspace"
+            android:src="@drawable/ic_backspace" />
+
+        <ImageButton
+            android:id="@+id/key_enter"
+            style="@style/KeyboardKey"
+            android:contentDescription="@string/kb_enter"
+            android:src="@drawable/ic_enter" />
+    </LinearLayout>
+</LinearLayout>

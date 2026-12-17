@@ -1,0 +1,28 @@
+[package]
+name = "locuazflow-ffi"
+description = "UniFFI bindings to the LocuazFlow core, for the Android (Kotlin) and iOS (Swift) apps and keyboards."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+# cdylib: the shared library the mobile apps load. lib: for tests and for
+# uniffi-bindgen's library mode.
+crate-type = ["cdylib", "lib"]
+name = "locuazflow_ffi"
+
+[dependencies]
+locuazflow-audio.workspace = true
+locuazflow-core.workspace = true
+locuazflow-engine = { workspace = true, features = ["sherpa"] }
+locuazflow-models = { workspace = true, features = ["download"] }
+locuazflow-text.workspace = true
+thiserror.workspace = true
+uniffi.workspace = true
+
+[lints]
+workspace = true

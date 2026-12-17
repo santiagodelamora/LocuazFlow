@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.LocuazFlow" parent="android:Theme.Material">
+        <item name="android:colorPrimary">#1F2340</item>
+        <item name="android:colorPrimaryDark">#1F2340</item>
+        <item name="android:colorAccent">@color/accent</item>
+    </style>
+</resources>

@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            style="@style/StepBody"
+            android:text="@string/intro"
+            android:textSize="16sp" />
+
+        <!-- 1. Microphone -->
+        <TextView
+            style="@style/StepTitle"
+            android:text="@string/step_mic_title" />
+
+        <TextView
+            style="@style/StepBody"
+            android:text="@string/step_mic_body" />
+
+        <TextView
+            android:id="@+id/mic_status"
+            style="@style/StepStatus" />
+
+        <Button
+            android:id="@+id/mic_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/step_mic_button" />
+
+        <!-- 2. Model -->
+        <TextView
+            style="@style/StepTitle"
+            android:text="@string/step_model_title" />
+
+        <TextView
+            android:id="@+id/model_body"
+            style="@style/StepBody" />
+
+        <TextView
+            android:id="@+id/model_status"
+            style="@style/StepStatus" />
+
+        <ProgressBar
+            android:id="@+id/model_progress"
+            style="@android:style/Widget.Material.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:max="1000"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/model_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/step_model_button" />
+
+            <Button
+                android:id="@+id/model_delete"
+                style="@android:style/Widget.Material.Button.Borderless.Colored"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/step_model_delete"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- 3. Keyboard -->
+        <TextView
+            style="@style/StepTitle"
+            android:text="@string/step_keyboard_title" />
+
+        <TextView
+            style="@style/StepBody"
+            android:text="@string/step_keyboard_body" />
+
+        <TextView
+            android:id="@+id/keyboard_status"
+            style="@style/StepStatus" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/keyboard_enable"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:text="@string/step_keyboard_enable" />
+
+            <Button
+                android:id="@+id/keyboard_pick"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/step_keyboard_pick" />
+        </LinearLayout>
+
+        <!-- 4. Try it -->
+        <TextView
+            style="@style/StepTitle"
+            android:text="@string/step_try_title" />
+
+        <EditText
+            android:id="@+id/try_field"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="top|start"
+            android:hint="@string/step_try_hint"
+            android:importantForAutofill="no"
+            android:inputType="textMultiLine|textCapSentences"
+            android:minLines="3" />
+
+        <!-- About -->
+        <TextView
+            style="@style/StepTitle"
+            android:text="@string/about_title" />
+
+        <TextView
+            android:id="@+id/about"
+            style="@style/StepBody"
+            android:textIsSelectable="true"
+            android:textSize="13sp" />
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keyboard_name">Dictado LocuazFlow</string>
+
+    <!-- Pantalla de configuración -->
+    <string name="intro">Dicta en cualquier app con tu voz. Todo se procesa en este teléfono: sin internet, sin cuentas y sin recopilar nada.</string>
+    <string name="step_mic_title">1. Micrófono</string>
+    <string name="step_mic_body">LocuazFlow necesita el micrófono para oírte. El audio se procesa en el teléfono y nunca se guarda ni se envía a ningún sitio.</string>
+    <string name="step_mic_button">Permitir micrófono</string>
+    <string name="step_mic_settings">Abrir ajustes de la app</string>
+    <string name="step_mic_done">✓ Micrófono permitido</string>
+    <string name="step_mic_denied">El micrófono está bloqueado. Permítelo en los ajustes de la app.</string>
+    <string name="step_model_title">2. Modelo de voz</string>
+    <string name="step_model_body">%1$s, %2$d MB. Se descarga una sola vez desde GitHub (mejor con wifi); después LocuazFlow funciona sin internet.</string>
+    <string name="step_model_button">Descargar</string>
+    <string name="step_model_cancel">Cancelar</string>
+    <string name="step_model_progress">Descargando… %1$d %% (%2$d de %3$d MB). Deja la app abierta.</string>
+    <string name="step_model_progress_unknown">Descargando… %1$d MB. Deja la app abierta.</string>
+    <string name="step_model_unpacking">Descomprimiendo…</string>
+    <string name="step_model_done">✓ Modelo listo</string>
+    <string name="step_model_failed">La descarga falló. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="step_model_delete">Borrar modelo</string>
+    <string name="step_model_delete_confirm">¿Borrar el modelo? Puedes volver a descargarlo cuando quieras.</string>
+    <string name="delete">Borrar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="step_keyboard_title">3. Teclado</string>
+    <string name="step_keyboard_body">Activa el teclado LocuazFlow y elígelo cuando quieras dictar. Android avisa de que los teclados pueden leer lo que escribes: LocuazFlow no guarda nada y no usa internet salvo para descargar el modelo.</string>
+    <string name="step_keyboard_enable">Activar teclado</string>
+    <string name="step_keyboard_pick">Elegir teclado</string>
+    <string name="step_keyboard_off">El teclado está desactivado</string>
+    <string name="step_keyboard_on">✓ Teclado activado</string>
+    <string name="step_keyboard_selected">✓ LocuazFlow es el teclado actual</string>
+    <string name="step_try_title">4. Pruébalo</string>
+    <string name="step_try_hint">Toca aquí y luego el micrófono</string>
+    <string name="about_title">Acerca de</string>
+    <string name="about_versions">LocuazFlow %1$s · %2$s</string>
+    <string name="about_privacy">Software libre (GPL-3.0-or-later). Sin telemetría: el único acceso a la red es la descarga del modelo que tú inicias.</string>
+
+    <!-- Teclado -->
+    <string name="kb_tap_to_talk">Toca el micrófono para dictar</string>
+    <string name="kb_listening">Escuchando %1$s · toca para terminar</string>
+    <string name="kb_transcribing">Transcribiendo…</string>
+    <string name="kb_loading">Cargando el modelo…</string>
+    <string name="kb_no_model">Toca para abrir LocuazFlow y descargar el modelo</string>
+    <string name="kb_no_permission">Toca para abrir LocuazFlow y permitir el micrófono</string>
+    <string name="kb_nothing_heard">No se oyó nada. Inténtalo de nuevo.</string>
+    <string name="kb_silent_mic">El micrófono no dio sonido. ¿Lo está usando otra app?</string>
+    <string name="kb_mic_busy">No se pudo abrir el micrófono. ¿Lo está usando otra app?</string>
+    <string name="kb_error">Algo salió mal. Inténtalo de nuevo.</string>
+    <string name="kb_cancel">Cancelar</string>
+    <string name="kb_mic">Dictar</string>
+    <string name="kb_backspace">Borrar</string>
+    <string name="kb_enter">Intro</string>
+    <string name="kb_space">Espacio</string>
+    <string name="kb_switch">Cambiar de teclado</string>
+</resources>

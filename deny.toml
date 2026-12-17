@@ -38,6 +38,21 @@ allow = [
     "Unlicense",
     "Zlib",
 ]
+# MPL-2.0 is GPL-compatible (section 3.3 names the GPL as a "Secondary
+# License"), but it is allowed only where it was chosen on purpose: UniFFI,
+# which generates the Kotlin/Swift bindings for the mobile apps
+# (ADR 0002). Its files stay under MPL-2.0 inside our builds.
+exceptions = [
+    { allow = ["MPL-2.0"], crate = "uniffi" },
+    { allow = ["MPL-2.0"], crate = "uniffi_bindgen" },
+    { allow = ["MPL-2.0"], crate = "uniffi_core" },
+    { allow = ["MPL-2.0"], crate = "uniffi_internal_macros" },
+    { allow = ["MPL-2.0"], crate = "uniffi_macros" },
+    { allow = ["MPL-2.0"], crate = "uniffi_meta" },
+    { allow = ["MPL-2.0"], crate = "uniffi_parse_rs" },
+    { allow = ["MPL-2.0"], crate = "uniffi_pipeline" },
+    { allow = ["MPL-2.0"], crate = "uniffi_udl" },
+]
 
 [bans]
 multiple-versions = "allow"
