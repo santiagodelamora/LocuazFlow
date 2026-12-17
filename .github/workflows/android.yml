@@ -1,0 +1,158 @@
+name: Android
+
+# Builds the Android app and dictation keyboard (APK), then installs it in
+# an emulator, downloads the default model through the app and transcribes
+# its sample recording. The APK is uploaded as an artifact for testing on a
+# real phone.
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "apps/android/**"
+      - "crates/**"
+      - "tools/**"
+      - "models/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/android.yml"
+  pull_request:
+    branches: [stable, develop]
+    paths:
+      - "apps/android/**"
+      - "crates/**"
+      - "tools/**"
+      - "models/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  apk:
+    name: Build the APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android, x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android
+      # See AGENTS.md: a cache hit can restore sherpa-onnx-sys's build-script
+      # output without the libraries it links against. Newer Cargo keeps
+      # build scripts in build/<crate>/<hash>/ rather than
+      # build/<crate>-<hash>/, so match both layouts.
+      - name: Reset sherpa-onnx build cache
+        run: |
+          if [ -d target ]; then
+            find target -name 'sherpa-onnx-sys*' -prune -exec rm -rf {} +
+          fi
+          rm -rf target/sherpa-onnx-prebuilt
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked --version 4.1.2
+
+      - name: Build the Rust core for Android
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          export ANDROID_NDK_ROOT="$ANDROID_NDK_LATEST_HOME"
+          echo "NDK: $ANDROID_NDK_HOME"
+          apps/android/build-core.sh
+          ls -la apps/android/app/src/main/jniLibs/*
+
+      - name: Build the APK
+        working-directory: apps/android
+        run: ./gradlew --no-daemon --stacktrace assembleRelease -Plocuazflow.skipCore
+
+      - name: Name the APK
+        env:
+          # The PR's own commit, not the temporary merge commit.
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          mkdir -p out
+          cp apps/android/app/build/outputs/apk/release/app-release.apk \
+            "out/LocuazFlow-dev-${SHA::7}.apk"
+          ls -la out
+          unzip -l out/*.apk | grep '\.so$'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LocuazFlow-android-apk
+          path: out/*.apk
+          if-no-files-found: error
+
+  emulator:
+    name: Self-test in the emulator
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: LocuazFlow-android-apk
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the self-test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disk-size: 6000M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: apps/android/ci/emulator-test.sh "$(ls apk/*.apk)" out
+
+      - name: Print small screenshots to the log
+        # For readers who can see the log but cannot download artifacts.
+        if: always()
+        run: |
+          # The runner image has neither ImageMagick nor ffmpeg.
+          python3 -m venv /tmp/img && /tmp/img/bin/pip install --quiet pillow
+          for shot in out/*.png; do
+            [[ -f "$shot" ]] || continue
+            small="${shot%.png}-small.jpg"
+            /tmp/img/bin/python -c 'import sys; from PIL import Image; i = Image.open(sys.argv[1]).convert("RGB"); i.thumbnail((540, 1200)); i.save(sys.argv[2], quality=70)' "$shot" "$small"
+            echo "::group::$(basename "$small") (base64)"
+            echo "BEGIN $(basename "$small")"
+            base64 -w 1000 "$small"
+            echo "END $(basename "$small")"
+            echo "::endgroup::"
+          done
+
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-emulator
+          path: out/
+          if-no-files-found: warn

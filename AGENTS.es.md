@@ -23,8 +23,8 @@ Decisiones principales (ver `docs/adr/`):
   Whisper (ONNX) en el catálogo; whisper.cpp como backend opcional
   ([ADR 0001](docs/adr/0001-speech-engines.es.md)).
 - Interfaz: Slint (opción GPLv3) en escritorio y móvil; los teclados de
-  Android e iOS serán Kotlin/Swift sobre el núcleo en Rust mediante UniFFI
-  ([ADR 0002](docs/adr/0002-ui-slint.es.md)).
+  Android e iOS son Kotlin/Swift sobre el núcleo en Rust mediante UniFFI
+  (`crates/locuazflow-ffi`, [ADR 0002](docs/adr/0002-ui-slint.es.md)).
 - Notas / notetaker: SQLite + FTS5, exportar a Markdown, historial activado
   por defecto con 30 días de retención ([ADR 0004](docs/adr/0004-notes.es.md),
   aceptado, aún sin implementar).
@@ -64,7 +64,8 @@ Decisiones principales (ver `docs/adr/`):
 
    `deny.toml` (cargo-deny) limita las licencias: por ejemplo se evitó el
    crate `dirs` porque su dependencia `option-ext` es MPL-2.0; las rutas por
-   usuario están en `locuazflow_core::paths`.
+   usuario están en `locuazflow_core::paths`. La única excepción MPL-2.0 es
+   UniFFI (sus crates están listados uno a uno en `deny.toml`).
 
 ## Estado por fases
 
@@ -74,8 +75,8 @@ La hoja de ruta está en el [README](README.es.md). A diciembre de 2026:
 |---|---|
 | 0 — Cimientos | Hecha: repo, CI, archivos de comunidad, prototipo CLI, [benchmark](docs/benchmarks/phase-0.es.md). |
 | 1 — MVP de escritorio | Hecha en `develop`: atajo global → grabar → transcribir → pegar, gestor de modelos, instalador de Windows (Inno Setup + zip portable generados en CI). [Benchmark](docs/benchmarks/phase-1.es.md): Parakeet v3 1,4 % de WER en español, ~24× tiempo real en 4 núcleos de CPU. |
-| 2 — Escritorio 1.0 | Sin empezar: texto parcial en vivo, diccionario personal, comandos de voz, Notas, instaladores firmados, núcleo expuesto con UniFFI. |
-| 3 — Android | Sin empezar. |
+| 2 — Escritorio 1.0 | Casi sin empezar: texto parcial en vivo, diccionario personal, comandos de voz, Notas, instaladores firmados. Adelantado para Android: el núcleo ya está expuesto con UniFFI (`crates/locuazflow-ffi`). |
+| 3 — Android | Empezada: teclado de dictado (InputMethodService) + pantalla de configuración en Kotlin en `apps/android`; CI compila el APK y lo prueba en un emulador. App de Notas (Slint) sin empezar. Ver [apps/android/README.es.md](apps/android/README.es.md). |
 | 4 — iOS | Un prototipo en Slint corre en el simulador de iOS en CI (ver abajo). Extensión de teclado y compilación para dispositivo real sin empezar. |
 | 5 — Extras | Solo ideas. |
 
@@ -100,7 +101,12 @@ ADR.
   find native static library sherpa-onnx-c-api"). Los workflows borran
   `target/*/build/sherpa-onnx-sys-*`, sus fingerprints y
   `target/sherpa-onnx-prebuilt` tras restaurar la caché. Conserva ese paso si
-  los editas.
+  los editas. **Cargo reciente** (visto en diciembre de 2026 con el stable de
+  CI) guarda los build scripts en `build/<crate>/<hash>/` en vez de
+  `build/<crate>-<hash>/`, así que el patrón antiguo `sherpa-onnx-sys-*` ya no
+  coincide; `android.yml` borra todo lo que se llame `sherpa-onnx-sys*` dentro
+  de `target/` (error de enlace en Android: "unable to find library
+  -lsherpa-onnx-c-api"). Puede que los demás workflows necesiten lo mismo.
 - Los modelos nunca se suben al repo; van a la carpeta de datos del usuario o
   a `models/downloaded/`, que está ignorada.
 
@@ -110,6 +116,7 @@ ADR.
 |---|---|
 | `ci.yml` | fmt, clippy (`-D warnings`), tests, compilación con whisper.cpp. |
 | `windows-installer.yml` | Genera el instalador de Windows y el zip portable en cada push a `develop` (artefactos); una etiqueta `v*` publica un release. Aún sin firma de código, así que SmartScreen avisa. |
+| `android.yml` | Compila el núcleo en Rust con cargo-ndk (`apps/android/build-core.sh`), el APK con Gradle y ejecuta `SelfTestActivity` en un emulador x86_64 (descarga el modelo desde la app y transcribe `test_wavs/es.wav`). Sube el APK como `LocuazFlow-android-apk` e imprime capturas pequeñas en base64 en el log. |
 | `ios.yml` | Compila la app móvil para el simulador de iOS y para dispositivo (sin firmar) en runners macOS, la ejecuta en el simulador e imprime capturas pequeñas en base64 en el log. Se usa porque el mantenedor no tiene Mac. |
 
 ## Probar sin hardware
@@ -128,6 +135,16 @@ ADR.
 - **iOS:** solo mediante `ios.yml`. `apps/mobile/ios/bundle.sh` arma el
   `.app` sin Xcode. La app busca los modelos en `$HOME/Documents/models`
   dentro de su contenedor; CI copia uno ahí con `simctl get_app_container`.
+- **Android:** aquí solo mediante `android.yml` (este tipo de entorno a
+  menudo no llega a `dl.google.com`, así que no hay SDK/NDK ni plugin de
+  Gradle para Android). Aun así se puede comprobar el Kotlin en local:
+  compila las fuentes con `kotlinc` contra el jar `android-all` de
+  Robolectric (Maven Central) más `jna.jar`, los bindings generados (`cargo
+  run -p uniffi-bindgen -- generate --library
+  target/debug/liblocuazflow_ffi.so --language kotlin`) y un `R`/`BuildConfig`
+  de mentira. `crates/locuazflow-ffi/tests/end_to_end.rs` (ignorado por
+  defecto) ejecuta en el host el camino descarga → carga → transcripción de
+  la app.
 - **Audio de prueba:** los clips en español del benchmark se sintetizaron con
   Piper mediante el paquete de Python `sherpa-onnx` (en 2.0.4 hay que pasar
   los fonemas de espeak-ng en `GenerationConfig.phoneme_codepoints`).
@@ -155,21 +172,28 @@ ADR.
 - **Simulador de iOS:** Slint (winit + Skia/Metal) arranca a pantalla
   completa; Parakeet v3 transcribe el clip de ejemplo en español igual que
   en escritorio.
+- **Emulador de Android:** ver `android.yml`; el emulador no tiene
+  micrófono real, así que la captura con `AudioRecord` solo se prueba en
+  teléfonos.
 - **Sin probar todavía:** micrófono real en macOS (permiso de
-  Accesibilidad), Wayland nativo, Android, micrófono en iOS, iPhone real.
+  Accesibilidad), Wayland nativo, un teléfono Android real, micrófono en
+  iOS, iPhone real.
 
 ## Trabajo pendiente e ideas
 
 - Fase 2 (escritorio 1.0): texto parcial en vivo, icono en la bandeja,
   diccionario personal, comandos de voz, Notas (empezando por el historial
-  automático del ADR 0004), instaladores firmados, capa UniFFI
-  (`locuazflow-ffi`), crate de interfaz compartida (`locuazflow-ui`).
-- Móvil: app y teclado de Android (fase 3); extensión de teclado de iOS y
-  firma para dispositivos reales, que requiere una cuenta de Apple Developer
-  (fase 4). Las extensiones de teclado de iOS no pueden usar el micrófono,
+  automático del ADR 0004), instaladores firmados, crate de interfaz
+  compartida (`locuazflow-ui`).
+- Android (fase 3): probar el teclado y el micrófono real en un teléfono
+  (hasta ahora solo se ejecutó la prueba en el emulador); app de Notas en
+  Slint; historial (ADR 0004); firma de lanzamientos con una clave secreta
+  en vez de la clave pública de desarrollo; F-Droid. Nota: en Android la
+  descarga del modelo usa los certificados de Mozilla (`webpki-roots`)
+  porque `rustls-platform-verifier` necesita configurarse por JNI allí.
+- iOS (fase 4): extensión de teclado y firma para dispositivos reales, que
+  requiere una cuenta de Apple Developer. Las extensiones de teclado de iOS no pueden usar el micrófono,
   así que la grabación debe hacerse en la app principal.
 - Idea: limpiar o dar formato al texto transcrito con un modelo local
   pequeño (el «formato con LLM local opcional» de la fase 5). Aún sin
   diseñar: proponlo antes en un issue o ADR.
-- La línea de estado del README todavía dice que no hay instaladores; el
-  instalador de Windows ya existe.

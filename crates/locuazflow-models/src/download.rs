@@ -105,11 +105,24 @@ fn check_url(url: &str) -> Result<(), ModelError> {
     }
 }
 
+/// Use the operating system's trust store, so corporate proxies with their
+/// own root certificate work.
+#[cfg(not(target_os = "android"))]
+fn root_certs() -> ureq::tls::RootCerts {
+    ureq::tls::RootCerts::PlatformVerifier
+}
+
+/// On Android the platform verifier has to be set up from Java with the
+/// app's `Context` before first use, so the app ships Mozilla's root
+/// certificates (`webpki-roots`) instead. Model downloads only go to GitHub.
+#[cfg(target_os = "android")]
+fn root_certs() -> ureq::tls::RootCerts {
+    ureq::tls::RootCerts::WebPki
+}
+
 fn agent() -> ureq::Agent {
     let tls = ureq::tls::TlsConfig::builder()
-        // Use the operating system's trust store, so corporate proxies with
-        // their own root certificate work.
-        .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+        .root_certs(root_certs())
         .build();
     let config = ureq::Agent::config_builder()
         .tls_config(tls)

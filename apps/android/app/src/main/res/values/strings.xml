@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">LocuazFlow</string>
+    <string name="keyboard_name">LocuazFlow dictation</string>
+
+    <!-- Setup screen -->
+    <string name="intro">Dictate in any app with your voice. Everything runs on this phone: no internet, no account, nothing collected.</string>
+    <string name="step_mic_title">1. Microphone</string>
+    <string name="step_mic_body">LocuazFlow needs the microphone to hear you. The audio is processed on the phone and is never saved or sent anywhere.</string>
+    <string name="step_mic_button">Allow microphone</string>
+    <string name="step_mic_settings">Open app settings</string>
+    <string name="step_mic_done">✓ Microphone allowed</string>
+    <string name="step_mic_denied">The microphone is blocked. Allow it in the app settings.</string>
+    <string name="step_model_title">2. Speech model</string>
+    <string name="step_model_body">%1$s, %2$d MB. Downloaded once from GitHub (Wi-Fi recommended); after that LocuazFlow works without internet.</string>
+    <string name="step_model_button">Download</string>
+    <string name="step_model_cancel">Cancel</string>
+    <string name="step_model_progress">Downloading… %1$d %% (%2$d of %3$d MB). Keep the app open.</string>
+    <string name="step_model_progress_unknown">Downloading… %1$d MB. Keep the app open.</string>
+    <string name="step_model_unpacking">Unpacking…</string>
+    <string name="step_model_done">✓ Model ready</string>
+    <string name="step_model_failed">The download failed. Check your connection and try again.</string>
+    <string name="step_model_delete">Delete model</string>
+    <string name="step_model_delete_confirm">Delete the model? You can download it again later.</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="step_keyboard_title">3. Keyboard</string>
+    <string name="step_keyboard_body">Turn on the LocuazFlow keyboard, then choose it whenever you want to dictate. Android warns that keyboards can read what you type: LocuazFlow keeps nothing and has no internet access besides the model download.</string>
+    <string name="step_keyboard_enable">Turn on keyboard</string>
+    <string name="step_keyboard_pick">Choose keyboard</string>
+    <string name="step_keyboard_off">The keyboard is off</string>
+    <string name="step_keyboard_on">✓ Keyboard on</string>
+    <string name="step_keyboard_selected">✓ LocuazFlow is the current keyboard</string>
+    <string name="step_try_title">4. Try it</string>
+    <string name="step_try_hint">Tap here, then the microphone</string>
+    <string name="about_title">About</string>
+    <string name="about_versions">LocuazFlow %1$s · %2$s</string>
+    <string name="about_privacy">Free software (GPL-3.0-or-later). No telemetry: the only network access is the model download you start.</string>
+
+    <!-- Keyboard -->
+    <string name="kb_tap_to_talk">Tap the microphone to dictate</string>
+    <string name="kb_listening">Listening %1$s · tap to finish</string>
+    <string name="kb_transcribing">Transcribing…</string>
+    <string name="kb_loading">Loading the model…</string>
+    <string name="kb_no_model">Tap to open LocuazFlow and download the model</string>
+    <string name="kb_no_permission">Tap to open LocuazFlow and allow the microphone</string>
+    <string name="kb_nothing_heard">Nothing was heard. Try again.</string>
+    <string name="kb_silent_mic">The microphone gave no sound. Is another app using it?</string>
+    <string name="kb_mic_busy">Could not open the microphone. Is another app using it?</string>
+    <string name="kb_error">Something went wrong. Try again.</string>
+    <string name="kb_cancel">Cancel</string>
+    <string name="kb_mic">Dictate</string>
+    <string name="kb_backspace">Delete</string>
+    <string name="kb_enter">Enter</string>
+    <string name="kb_space">Space</string>
+    <string name="kb_switch">Switch keyboard</string>
+</resources>

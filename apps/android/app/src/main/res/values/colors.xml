@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="accent">#5B8CFF</color>
+    <color name="recording">#E5484D</color>
+    <color name="ok">#2E9E5B</color>
+    <color name="kb_background">#17181C</color>
+    <color name="kb_key">#2A2C33</color>
+    <color name="kb_key_pressed">#3A3D46</color>
+    <color name="kb_text">#ECECF1</color>
+    <color name="kb_text_dim">#A0A3AD</color>
+    <color name="launcher_background">#1F2340</color>
+</resources>

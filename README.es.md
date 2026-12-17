@@ -7,10 +7,13 @@ bajo la licencia GPL-3.0-or-later.
 
 [Read in English](README.md)
 
-> **Estado: fase 1 (MVP de escritorio).** La app de escritorio dicta en
-> cualquier app con un atajo global y descarga sus propios modelos. Todavía
-> no hay instaladores: compílala desde el código. Consulta la hoja de ruta
-> abajo.
+> **Estado: fase 1 (MVP de escritorio) hecha; fase 3 (Android) empezada.**
+> La app de escritorio dicta en cualquier app con un atajo global y descarga
+> sus propios modelos. Windows tiene un instalador sin firmar que genera CI
+> (artefactos del workflow "Windows installer"); en macOS y Linux se compila
+> desde el código. En Android hay un teclado de dictado en pruebas: CI
+> compila el APK ([guía](apps/android/README.es.md)). Consulta la hoja de
+> ruta abajo.
 
 ![App de escritorio de LocuazFlow tras dictar en español sin conexión](docs/images/desktop-phase1.png)
 
@@ -29,7 +32,7 @@ bajo la licencia GPL-3.0-or-later.
 | Plataforma | Interfaz | Estado |
 |---|---|---|
 | Windows, macOS, Linux | App de escritorio (Slint) | MVP: atajo, pegado y descarga de modelos ([guía](docs/desktop.es.md)) |
-| Android | App (Slint) + teclado del sistema (Kotlin) | Fase 3 |
+| Android | Teclado de dictado (Kotlin) + app de configuración; app de Notas (Slint) más adelante | Fase 3 empezada: versiones de prueba desde CI ([guía](apps/android/README.es.md)) |
 | iOS | App (Slint) + extensión de teclado (Swift) | Fase 4 |
 | Cualquiera | Prototipo `locuazflow` de línea de comandos | Funciona hoy |
 

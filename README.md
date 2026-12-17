@@ -7,9 +7,12 @@ GPL-3.0-or-later.
 
 [Leer en español](README.es.md)
 
-> **Status: phase 1 (desktop MVP).** The desktop app dictates into any app
-> with a global shortcut and downloads its own models. There are no
-> installers yet: build it from source. See the [roadmap](#roadmap).
+> **Status: phase 1 (desktop MVP) done; phase 3 (Android) started.** The
+> desktop app dictates into any app with a global shortcut and downloads its
+> own models. Windows has an unsigned installer built by CI (artifacts of the
+> "Windows installer" workflow); macOS and Linux build from source. On
+> Android, a dictation keyboard is in testing: CI builds the APK
+> ([guide](apps/android/README.md)). See the [roadmap](#roadmap).
 
 ![LocuazFlow desktop app after dictating Spanish offline](docs/images/desktop-phase1.png)
 
@@ -31,7 +34,7 @@ microphone, the model and the text on the device:
 | Platform | Front end | Status |
 |---|---|---|
 | Windows, macOS, Linux | Desktop app (Slint) | MVP: shortcut, paste, model downloads ([guide](docs/desktop.md)) |
-| Android | App (Slint) + system keyboard (Kotlin) | Phase 3 |
+| Android | Dictation keyboard (Kotlin) + setup app; Notes app (Slint) later | Phase 3 started: test builds from CI ([guide](apps/android/README.md)) |
 | iOS | App (Slint) + keyboard extension (Swift) | Phase 4 |
 | Any | `locuazflow` command-line prototype | Works today |
 
@@ -46,15 +49,19 @@ crates/
   locuazflow-engine   SpeechEngine trait + backends: sherpa-onnx, whisper.cpp
   locuazflow-text     post-processing: voice commands, capitalisation
   locuazflow-models   model catalog (models/catalog.toml) and SHA-256 checks
+  locuazflow-ffi      UniFFI bindings for the Android and iOS apps and keyboards
 apps/
   cli                 `locuazflow` prototype: transcribe, bench, record, models
   desktop             Slint desktop app
-  mobile              Slint phone app (iOS prototype; Android later)
+  mobile              Slint phone app (iOS prototype)
+  android             Android dictation keyboard and setup app (Kotlin, Gradle)
 docs/adr/             architecture decision records
 ```
 
-Planned crates: `locuazflow-ui` (shared `.slint` components),
-`locuazflow-ffi` (UniFFI bindings for the Android and iOS keyboards) and
+`crates/locuazflow-ffi` exposes the core to Kotlin (and later Swift)
+through UniFFI; `tools/uniffi-bindgen` generates the bindings.
+
+Planned crates: `locuazflow-ui` (shared `.slint` components) and
 `locuazflow-notes` (local, searchable store for dictation history, notes and
 recordings; see [ADR 0004](docs/adr/0004-notes.md)).
 
