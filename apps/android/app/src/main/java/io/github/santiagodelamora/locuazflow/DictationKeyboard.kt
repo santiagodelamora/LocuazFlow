@@ -116,6 +116,7 @@ class DictationKeyboard : InputMethodService() {
     }
 
     private fun show(newState: State, message: String? = null) {
+        if (newState != state || message != null) Log.i(TAG, "keyboard: $newState ${message.orEmpty()}")
         state = newState
         if (!::status.isInitialized) return
         status.text = message ?: when (newState) {

@@ -366,8 +366,10 @@ impl Dictation {
 /// Converts 16-bit little-endian PCM to samples in `-1.0..1.0`. A trailing
 /// odd byte is ignored.
 fn pcm16_to_f32(pcm: &[u8]) -> Vec<f32> {
-    pcm.chunks_exact(2)
-        .map(|b| f32::from(i16::from_le_bytes([b[0], b[1]])) / 32_768.0)
+    let (samples, _odd) = pcm.as_chunks::<2>();
+    samples
+        .iter()
+        .map(|&b| f32::from(i16::from_le_bytes(b)) / 32_768.0)
         .collect()
 }
 
