@@ -73,7 +73,7 @@ cargo run --release -p locuazflow-desktop
 **Notas** es un notetaker previsto dentro de las apps: cada dictado queda en
 un historial local con búsqueda, y puedes escribir notas más largas o grabar
 reuniones por voz y exportarlas a Markdown. Nada sale del dispositivo.
-Consulta la propuesta en el [ADR 0004](docs/adr/0004-notes.es.md).
+Consulta el diseño en el [ADR 0004](docs/adr/0004-notes.es.md).
 
 ## Contribuir
 

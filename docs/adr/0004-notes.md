@@ -2,7 +2,7 @@
 
 [Leer en español](0004-notes.es.md)
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-17
 
 ## Context
@@ -24,7 +24,7 @@ It stores three kinds of entries:
 
 | Kind | Created by | Kept |
 |---|---|---|
-| Dictation history | Every shortcut or keyboard dictation, automatically | Until the retention period ends (setting: off, 7 days, 30 days, forever) |
+| Dictation history | Every shortcut or keyboard dictation, automatically | Until the retention period ends (setting: off, 7 days, 30 days, forever; on by default with 30 days) |
 | Note | Dictating inside the Notes section, or promoting a history entry | Until you delete it |
 | Recording | A long session (meeting, class) split into timestamped segments | Until you delete it |
 
@@ -63,7 +63,7 @@ so it can be transcribed again later with a better model.
   Keyboard dictations are saved to history too.
 - **Phase 5 (extras):** long recordings with live segments and SRT/VTT
   export, keeping audio for re-transcription, an optional passphrase
-  (for example SQLCipher), optional summaries with a local LLM, and research
+  (for example SQLCipher; decided to wait until this phase), optional summaries with a local LLM, and research
   into speaker labels (diarization).
 
 ## Out of scope

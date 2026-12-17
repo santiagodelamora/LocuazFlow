@@ -19,8 +19,8 @@ primera función que guarde tu texto en disco: un historial de dictados, tus
 notas y grabaciones, en un archivo dentro del directorio de datos privado de
 la app. Antes de publicarla, este documento dirá exactamente qué se guarda,
 durante cuánto tiempo y cómo borrarlo. El plan ya se compromete a: un
-historial que puedes pausar o desactivar, un periodo de retención que eliges
-tú, no registrar en qué app se pegó el texto, no conservar audio salvo que
+historial activado por defecto que puedes pausar o desactivar, un periodo de
+retención que eliges tú (30 días por defecto), no registrar en qué app se pegó el texto, no conservar audio salvo que
 lo pidas, y que ninguna copia salga del dispositivo salvo las exportaciones
 que hagas tú.
 

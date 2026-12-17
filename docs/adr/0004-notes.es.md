@@ -2,7 +2,7 @@
 
 [Read in English](0004-notes.md)
 
-- Estado: Propuesta
+- Estado: Aceptada
 - Fecha: 2026-12-17
 
 ## Contexto
@@ -24,7 +24,7 @@ Guarda tres tipos de entradas:
 
 | Tipo | Se crea | Se conserva |
 |---|---|---|
-| Historial de dictados | Cada dictado con el atajo o el teclado, automáticamente | Hasta que vence el periodo de retención (ajuste: desactivado, 7 días, 30 días, siempre) |
+| Historial de dictados | Cada dictado con el atajo o el teclado, automáticamente | Hasta que vence el periodo de retención (ajuste: desactivado, 7 días, 30 días, siempre; activado por defecto con 30 días) |
 | Nota | Dictando dentro de Notas, o convirtiendo una entrada del historial | Hasta que la borras |
 | Grabación | Una sesión larga (reunión, clase) dividida en segmentos con marca de tiempo | Hasta que la borras |
 
@@ -65,7 +65,7 @@ para volver a transcribirla más adelante con un modelo mejor.
   del teclado también se guardan en el historial.
 - **Fase 5 (extras):** grabaciones largas con segmentos en vivo y exportación
   SRT/VTT, conservar el audio para volver a transcribir, contraseña opcional
-  (por ejemplo SQLCipher), resúmenes opcionales con un LLM local e
+  (por ejemplo SQLCipher; se decidió esperar a esta fase), resúmenes opcionales con un LLM local e
   investigación sobre quién habla (diarización).
 
 ## Fuera de alcance

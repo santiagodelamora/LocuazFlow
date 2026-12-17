@@ -115,7 +115,7 @@ platform and set `SHERPA_ONNX_ARCHIVE_DIR` to the folder that holds it.
 **Notes** is a planned notetaker inside the apps: every dictation is kept in
 a local, searchable history, and you can write longer notes or record
 meetings by voice and export them to Markdown. Nothing leaves the device.
-See the proposal in [ADR 0004](docs/adr/0004-notes.md).
+See the design in [ADR 0004](docs/adr/0004-notes.md).
 
 ## Contributing
 

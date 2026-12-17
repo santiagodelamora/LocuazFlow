@@ -18,8 +18,9 @@ The planned Notes section ([ADR 0004](docs/adr/0004-notes.md)) will be the
 first feature that keeps your text on disk: a dictation history, your notes
 and recordings, in a file inside the app's private data directory. Before it
 ships, this document will say exactly what is stored, for how long, and how
-to delete it. The plan already commits to: history that you can pause or
-turn off, a retention period you choose, no record of which app received
+to delete it. The plan already commits to: history that is on by default
+but that you can pause or turn off, a retention period you choose (30 days
+by default), no record of which app received
 the text, no audio kept unless you ask for it, and no copy leaving the
 device except the exports you make yourself.
 
