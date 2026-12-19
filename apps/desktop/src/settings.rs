@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use locuazflow_core::Settings;
+use locuazflow_notes::Retention;
 use serde::{Deserialize, Serialize};
 
 /// How the global shortcut drives a recording.
@@ -45,6 +46,8 @@ pub struct DesktopSettings {
     pub insert_mode: InsertMode,
     /// Short beeps when recording starts and stops.
     pub sounds: bool,
+    /// How long automatic dictation history is kept.
+    pub history_retention: Retention,
 }
 
 impl Default for DesktopSettings {
@@ -55,6 +58,7 @@ impl Default for DesktopSettings {
             hotkey_mode: HotkeyMode::default(),
             insert_mode: InsertMode::default(),
             sounds: true,
+            history_retention: Retention::default(),
         }
     }
 }
@@ -109,10 +113,12 @@ mod tests {
             hotkey_mode: HotkeyMode::PushToTalk,
             insert_mode: InsertMode::Type,
             sounds: false,
+            history_retention: Retention::Days7,
         };
         let text = toml::to_string_pretty(&s).unwrap();
         assert!(text.contains("hotkey_mode = \"push-to-talk\""), "{text}");
         assert!(text.contains("language = \"auto\""), "{text}");
+        assert!(text.contains("history_retention = \"7-days\""), "{text}");
         assert_eq!(toml::from_str::<DesktopSettings>(&text).unwrap(), s);
     }
 
@@ -122,5 +128,6 @@ mod tests {
         assert_eq!(s.hotkey, "F8");
         assert_eq!(s.common, Settings::default());
         assert!(s.sounds);
+        assert_eq!(s.history_retention, Retention::Days30);
     }
 }

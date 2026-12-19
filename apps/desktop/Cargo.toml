@@ -22,6 +22,7 @@ locuazflow-audio = { workspace = true, features = ["capture"] }
 locuazflow-core.workspace = true
 locuazflow-engine = { workspace = true, features = ["sherpa"] }
 locuazflow-models = { workspace = true, features = ["download"] }
+locuazflow-notes.workspace = true
 locuazflow-text.workspace = true
 serde.workspace = true
 slint.workspace = true
