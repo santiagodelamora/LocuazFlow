@@ -6,6 +6,7 @@ members = [
     "crates/locuazflow-engine",
     "crates/locuazflow-text",
     "crates/locuazflow-models",
+    "crates/locuazflow-notes",
     "crates/locuazflow-ffi",
     "tools/uniffi-bindgen",
     "apps/cli",
@@ -38,6 +39,7 @@ cpal = "0.18"
 enigo = "0.6"
 global-hotkey = "0.11"
 hound = "3.5"
+rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 sha2 = "0.11"
 # Link mode (static on desktop, shared on iOS/Android) is chosen per target
