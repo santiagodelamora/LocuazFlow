@@ -30,6 +30,7 @@ locuazflow-audio = { path = "crates/locuazflow-audio" }
 locuazflow-engine = { path = "crates/locuazflow-engine", default-features = false }
 locuazflow-text = { path = "crates/locuazflow-text" }
 locuazflow-models = { path = "crates/locuazflow-models" }
+locuazflow-notes = { path = "crates/locuazflow-notes" }
 
 anyhow = "1"
 arboard = { version = "3.7", default-features = false, features = ["wayland-data-control"] }

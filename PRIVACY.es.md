@@ -7,22 +7,42 @@ LocuazFlow está hecho para que tu voz y tu texto se queden en tu dispositivo.
 ## Lo que hacen las apps
 
 - Graban audio solo mientras dictas, lo mantienen en memoria y lo descartan
-  después de transcribirlo. No se escribe nada en disco salvo que guardes
-  una grabación de forma explícita (por ejemplo con `locuazflow record`).
+  después de transcribirlo. No se guarda audio en disco salvo que guardes una
+  grabación de forma explícita (por ejemplo con `locuazflow record`).
 - Ejecutan el modelo de voz en local, en tu CPU o GPU.
 - Guardan la configuración en local.
+- En escritorio, guardan en local tu historial de dictados y tus notas en la
+  pestaña **Notas** (ver abajo).
 
-## Previsto: Notas
+## Notas e historial de dictados
 
-La sección de Notas prevista ([ADR 0004](docs/adr/0004-notes.es.md)) será la
-primera función que guarde tu texto en disco: un historial de dictados, tus
-notas y grabaciones, en un archivo dentro del directorio de datos privado de
-la app. Antes de publicarla, este documento dirá exactamente qué se guarda,
-durante cuánto tiempo y cómo borrarlo. El plan ya se compromete a: un
-historial activado por defecto que puedes pausar o desactivar, un periodo de
-retención que eliges tú (30 días por defecto), no registrar en qué app se pegó el texto, no conservar audio salvo que
-lo pidas, y que ninguna copia salga del dispositivo salvo las exportaciones
-que hagas tú.
+La app de escritorio guarda el historial de dictados y las notas en local en tu
+dispositivo ([ADR 0004](docs/adr/0004-notes.es.md); la integración en móvil
+llegará en las fases 3 y 4):
+
+- **Qué se guarda:** texto transcrito, título y etiquetas opcionales, fechas,
+  código de idioma, identificador del modelo, duración del audio y si la
+  entrada está fijada. **Nunca** registra en qué aplicación se pegó el texto y
+  no conserva el audio.
+- **Dónde se guarda:** en un único archivo SQLite local, `notes.sqlite`, dentro
+  del directorio de datos privado de la app:
+  - Windows: `%LOCALAPPDATA%\LocuazFlow\notes.sqlite`
+  - macOS: `~/Library/Application Support/LocuazFlow/notes.sqlite`
+  - Linux: `$XDG_DATA_HOME/locuazflow/notes.sqlite` (`~/.local/share/locuazflow/notes.sqlite`)
+  - Las exportaciones manuales (`.md` o `.txt`) solo se escriben cuando pulsas
+    Exportar, en `Documents/LocuazFlow/`.
+- **Durante cuánto tiempo se conserva:** el historial automático de dictados
+  viene activado por defecto con **30 días de retención** y las entradas
+  caducadas se purgan solas. Puedes cambiar el periodo en **Ajustes**
+  (Desactivado, 7 días, 30 días o Siempre) o pausarlo temporalmente en la
+  pestaña **Notas**. Las notas guardadas se conservan hasta que las borras.
+- **Cómo borrarlo:** borra entradas individuales en la pestaña **Notas**, pulsa
+  **Borrar historial** en **Ajustes** o elimina directamente `notes.sqlite`.
+  SQLite se abre con `secure_delete` activado (y modo de diario `DELETE`) para
+  que el texto borrado no quede residual en el archivo.
+- **Cifrado en reposo:** depende del cifrado de disco del sistema operativo
+  (BitLocker, FileVault, LUKS) hasta que llegue la contraseña opcional en la
+  fase 5. Nada sale del dispositivo salvo las exportaciones que hagas tú.
 
 ## Lo que las apps nunca hacen
 
