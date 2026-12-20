@@ -7,13 +7,14 @@ bajo la licencia GPL-3.0-or-later.
 
 [Read in English](README.md)
 
-> **Estado: fase 1 (MVP de escritorio) hecha; fase 3 (Android) empezada.**
-> La app de escritorio dicta en cualquier app con un atajo global y descarga
-> sus propios modelos. Windows tiene un instalador sin firmar que genera CI
-> (artefactos del workflow "Windows installer"); en macOS y Linux se compila
-> desde el código. En Android hay un teclado de dictado en pruebas: CI
-> compila el APK ([guía](apps/android/README.es.md)). Consulta la hoja de
-> ruta abajo.
+> **Estado: fase 1 (MVP de escritorio) hecha; fase 2 en curso; fase 3
+> (Android) empezada.** La app de escritorio dicta en cualquier app con un
+> atajo global, descarga sus propios modelos e incluye Notas (historial de
+> dictados y notas con búsqueda), diccionario personal y comandos de voz.
+> Windows tiene un instalador sin firmar que genera CI (artefactos del
+> workflow "Windows installer"); en macOS y Linux se compila desde el código.
+> En Android hay un teclado de dictado en pruebas: CI compila el APK
+> ([guía](apps/android/README.es.md)). Consulta la hoja de ruta abajo.
 
 ![App de escritorio de LocuazFlow tras dictar en español sin conexión](docs/images/desktop-phase1.png)
 
@@ -31,7 +32,7 @@ bajo la licencia GPL-3.0-or-later.
 
 | Plataforma | Interfaz | Estado |
 |---|---|---|
-| Windows, macOS, Linux | App de escritorio (Slint) | MVP: atajo, pegado y descarga de modelos ([guía](docs/desktop.es.md)) |
+| Windows, macOS, Linux | App de escritorio (Slint) | Fase 2 en curso: atajo, pegado, descarga de modelos, Notas, diccionario personal y comandos de voz ([guía](docs/desktop.es.md)) |
 | Android | Teclado de dictado (Kotlin) + app de configuración; app de Notas (Slint) más adelante | Fase 3 empezada: versiones de prueba desde CI ([guía](apps/android/README.es.md)) |
 | iOS | App (Slint) + extensión de teclado (Swift) | Fase 4 |
 | Cualquiera | Prototipo `locuazflow` de línea de comandos | Funciona hoy |
@@ -68,14 +69,15 @@ cargo run --release -p locuazflow-desktop
 |---|---|---|
 | 0 — Fundaciones | Repositorio, CI, archivos de comunidad, prototipo CLI | Español más rápido que tiempo real ✅ |
 | 1 — MVP escritorio | Atajo global → grabar → transcribir → pegar en cualquier app | v0.1 pública |
-| 2 — Escritorio 1.0 | Texto parcial en vivo, diccionario, comandos de voz, Notas (historial de dictados y notas con búsqueda), instaladores firmados | v1.0 estable |
+| 2 — Escritorio 1.0 | Texto parcial en vivo, botón circular flotante (alternativa al atajo para iniciar/detener el dictado), diccionario, comandos de voz, Notas (historial de dictados y notas con búsqueda), instaladores firmados | v1.0 estable |
 | 3 — Android | App de Notas + teclado del sistema; F-Droid | Uso diario en gama media |
 | 4 — iOS | App de Notas que graba + extensión de teclado | Las cuatro interfaces publicadas |
 | 5 — Extras | Modelos en streaming, más idiomas, grabaciones largas (reuniones) en Notas, LLM local opcional para formato y resúmenes | Según la comunidad |
 
-**Notas** es un notetaker previsto dentro de las apps: cada dictado queda en
-un historial local con búsqueda, y puedes escribir notas más largas o grabar
-reuniones por voz y exportarlas a Markdown. Nada sale del dispositivo.
+**Notas** es un notetaker local integrado en la app de escritorio (y previsto
+para móvil): cada dictado queda en un historial local con búsqueda, y puedes
+escribir notas más largas por voz y exportarlas a Markdown o texto plano (la
+grabación de reuniones llegará en la fase 5). Nada sale del dispositivo.
 Consulta el diseño en el [ADR 0004](docs/adr/0004-notes.es.md).
 
 ## Contribuir

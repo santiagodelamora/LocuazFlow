@@ -24,9 +24,10 @@ Main decisions (see `docs/adr/`):
 - UI: Slint (GPLv3 option) on desktop and mobile; Android and iOS keyboards
   are Kotlin/Swift on top of the Rust core through UniFFI
   (`crates/locuazflow-ffi`, [ADR 0002](docs/adr/0002-ui-slint.md)).
-- Notes / notetaker: SQLite + FTS5, Markdown export, history on by default
-  with 30-day retention ([ADR 0004](docs/adr/0004-notes.md), accepted, not
-  implemented yet).
+- Notes / notetaker: SQLite + FTS5 (`crates/locuazflow-notes`), Markdown and
+  plain-text export, history on by default with 30-day retention
+  ([ADR 0004](docs/adr/0004-notes.md); crate and desktop **Notes** tab
+  implemented, mobile Notes app pending).
 
 ## Rules for every change
 
@@ -74,7 +75,7 @@ The roadmap is in the [README](README.md#roadmap). As of December 2026:
 |---|---|
 | 0 — Foundations | Done: repo, CI, community files, CLI prototype, [benchmark](docs/benchmarks/phase-0.md). |
 | 1 — Desktop MVP | Done in `develop`: global shortcut → record → transcribe → paste, model manager, Windows installer (Inno Setup + portable zip built by CI). [Benchmark](docs/benchmarks/phase-1.md): Parakeet v3 1.4 % WER in Spanish, ~24× real time on 4 CPU cores. |
-| 2 — Desktop 1.0 | Mostly not started: live partial text, personal dictionary, voice commands, Notes, signed installers. Done early for Android: the core is exposed via UniFFI (`crates/locuazflow-ffi`). |
+| 2 — Desktop 1.0 | In progress: Notes (`crates/locuazflow-notes` + desktop **Notes** tab), personal dictionary and expanded voice commands done in `develop`, plus UniFFI core bindings (`crates/locuazflow-ffi`) done early for Android. Remaining: live partial text, floating dictation button (small always-on-top circle to start/stop recording as an alternative to the global shortcut, without stealing focus), tray icon, signed installers, `locuazflow-ui`. |
 | 3 — Android | Started: dictation keyboard (InputMethodService) + Kotlin setup screen in `apps/android`, APK built by CI and self-tested in an emulator; dictation works on the maintainer's phone. Notes app (Slint) not started. See [apps/android/README.md](apps/android/README.md). |
 | 4 — iOS | A Slint prototype runs in the iOS simulator in CI (see below). Keyboard extension and real-device build not started. |
 | 5 — Extras | Ideas only. |
@@ -177,9 +178,11 @@ ADRs give.
 
 ## Open work and ideas
 
-- Phase 2 (desktop 1.0): live partial text, tray icon, personal dictionary,
-  voice commands, Notes (start with the automatic history from ADR 0004),
-  signed installers, shared UI crate (`locuazflow-ui`).
+- Phase 2 (desktop 1.0): live partial text, floating dictation button
+  (small always-on-top circle to start/stop recording as an alternative to
+  the global shortcut, without stealing focus from the active app so pasting
+  still works), tray icon, signed installers, shared UI crate
+  (`locuazflow-ui`).
 - Android (phase 3): Notes app in Slint;
   history (ADR 0004); release signing with a secret key instead of the
   public development key; F-Droid. Note: on Android the model download uses

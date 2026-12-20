@@ -44,7 +44,7 @@ mod ui {
 use insert::{Inserter, Outcome};
 use notes::ExportFormat;
 use settings::{DesktopSettings, HotkeyMode, InsertMode};
-use ui::{AppWindow, ModelRow, NoteRow, Phase};
+use ui::{AppWindow, DictionaryRow, ModelRow, NoteRow, Phase};
 
 /// Recordings shorter than this are treated as an accidental key press.
 const MIN_RECORDING: Duration = Duration::from_millis(300);
@@ -87,6 +87,7 @@ struct App {
     hotkeys: RefCell<Option<hotkey::Hotkeys>>,
     downloads: RefCell<HashMap<String, Arc<AtomicBool>>>,
     models: Rc<VecModel<ModelRow>>,
+    dictionary_rows: Rc<VecModel<DictionaryRow>>,
     level_timer: Timer,
 }
 
@@ -159,6 +160,7 @@ fn main() -> Result<(), slint::PlatformError> {
         hotkeys: RefCell::new(None),
         downloads: RefCell::default(),
         models: Rc::new(VecModel::default()),
+        dictionary_rows: Rc::new(VecModel::default()),
         level_timer: Timer::default(),
     });
     APP.with(|a| *a.borrow_mut() = Some(app.clone()));
@@ -166,6 +168,7 @@ fn main() -> Result<(), slint::PlatformError> {
     app.init_window(&window);
     app.wire_callbacks(&window);
     app.refresh_models();
+    app.refresh_dictionary();
     app.refresh_notes();
     app.load_engine();
 
@@ -219,6 +222,7 @@ impl App {
         window.set_history_enabled(s.history_retention.is_enabled());
         window.set_notes(ModelRc::from(self.notes_rows.clone()));
         window.set_models(ModelRc::from(self.models.clone()));
+        window.set_dictionary(ModelRc::from(self.dictionary_rows.clone()));
         window.set_models_dir(self.store.root().display().to_string().into());
         window.set_platform_note(platform_note().into());
     }
@@ -248,6 +252,7 @@ impl App {
             }
         }));
         window.on_settings_changed(with(|app| app.save_settings_from_window()));
+        window.on_add_dictionary_entry(with(|app| app.add_dictionary_entry()));
         window.on_clear_history(with(|app| app.clear_history()));
 
         // Notes callbacks
@@ -285,6 +290,9 @@ impl App {
         }));
         window.on_remove_model(with_id(|app, id| app.remove_model(id)));
         window.on_select_model(with_id(|app, id| app.select_model(id)));
+        window.on_remove_dictionary_entry(with_id(|app, spoken| {
+            app.remove_dictionary_entry(spoken);
+        }));
         window.on_start_hotkey_capture(with(|app| app.start_hotkey_capture()));
         window.on_cancel_hotkey_capture(with(|app| app.end_hotkey_capture(true)));
         window.on_reset_hotkey(with(|app| {
@@ -419,6 +427,7 @@ impl App {
             (
                 locuazflow_text::Options {
                     voice_commands: s.common.voice_commands,
+                    dictionary: s.common.dictionary.clone(),
                     ..Default::default()
                 },
                 s.common.language.clone(),
@@ -1337,6 +1346,68 @@ impl App {
                 "No se pudieron guardar los ajustes; se usarán solo hasta que cierres la app."
                     .into(),
             );
+        }
+    }
+
+    fn refresh_dictionary(&self) {
+        let rows: Vec<DictionaryRow> = self
+            .settings
+            .borrow()
+            .common
+            .dictionary
+            .iter()
+            .map(|entry| DictionaryRow {
+                spoken: entry.spoken.clone().into(),
+                written: entry.written.clone().into(),
+            })
+            .collect();
+        self.dictionary_rows.set_vec(rows);
+    }
+
+    fn add_dictionary_entry(&self) {
+        let Some(window) = self.window.upgrade() else {
+            return;
+        };
+        let spoken = window.get_dictionary_spoken().to_string();
+        let written = window.get_dictionary_written().to_string();
+        let outcome = settings::upsert_dictionary_entry(
+            &mut self.settings.borrow_mut().common.dictionary,
+            &spoken,
+            &written,
+        );
+        match outcome {
+            None => {
+                window
+                    .set_status("Escribe tanto la frase hablada como cómo debe escribirse.".into());
+            }
+            Some(updated) => {
+                window.set_dictionary_spoken(SharedString::new());
+                window.set_dictionary_written(SharedString::new());
+                self.refresh_dictionary();
+                window.set_status(
+                    if updated {
+                        "Entrada del diccionario actualizada."
+                    } else {
+                        "Añadido al diccionario personal."
+                    }
+                    .into(),
+                );
+                self.save_settings();
+            }
+        }
+    }
+
+    fn remove_dictionary_entry(&self, spoken: &str) {
+        let removed = settings::remove_dictionary_entry(
+            &mut self.settings.borrow_mut().common.dictionary,
+            spoken,
+        );
+        if removed {
+            self.refresh_dictionary();
+            if let Some(window) = self.window.upgrade() {
+                window.set_status("Entrada quitada del diccionario.".into());
+            }
+            self.save_settings();
         }
     }
 }
