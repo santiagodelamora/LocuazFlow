@@ -69,7 +69,7 @@ cargo run --release -p locuazflow-desktop
 |---|---|---|
 | 0 — Fundaciones | Repositorio, CI, archivos de comunidad, prototipo CLI | Español más rápido que tiempo real ✅ |
 | 1 — MVP escritorio | Atajo global → grabar → transcribir → pegar en cualquier app | v0.1 pública |
-| 2 — Escritorio 1.0 | Texto parcial en vivo, diccionario, comandos de voz, Notas (historial de dictados y notas con búsqueda), instaladores firmados | v1.0 estable |
+| 2 — Escritorio 1.0 | Texto parcial en vivo, botón circular flotante (alternativa al atajo para iniciar/detener el dictado), diccionario, comandos de voz, Notas (historial de dictados y notas con búsqueda), instaladores firmados | v1.0 estable |
 | 3 — Android | App de Notas + teclado del sistema; F-Droid | Uso diario en gama media |
 | 4 — iOS | App de Notas que graba + extensión de teclado | Las cuatro interfaces publicadas |
 | 5 — Extras | Modelos en streaming, más idiomas, grabaciones largas (reuniones) en Notas, LLM local opcional para formato y resúmenes | Según la comunidad |

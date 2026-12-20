@@ -76,7 +76,7 @@ La hoja de ruta está en el [README](README.es.md). A diciembre de 2026:
 |---|---|
 | 0 — Cimientos | Hecha: repo, CI, archivos de comunidad, prototipo CLI, [benchmark](docs/benchmarks/phase-0.es.md). |
 | 1 — MVP de escritorio | Hecha en `develop`: atajo global → grabar → transcribir → pegar, gestor de modelos, instalador de Windows (Inno Setup + zip portable generados en CI). [Benchmark](docs/benchmarks/phase-1.es.md): Parakeet v3 1,4 % de WER en español, ~24× tiempo real en 4 núcleos de CPU. |
-| 2 — Escritorio 1.0 | En curso: Notas (`crates/locuazflow-notes` + pestaña **Notas** en escritorio), diccionario personal y comandos de voz ampliados hechos en `develop`, además de los bindings UniFFI del núcleo (`crates/locuazflow-ffi`) adelantados para Android. Pendiente: texto parcial en vivo, icono en la bandeja, instaladores firmados, `locuazflow-ui`. |
+| 2 — Escritorio 1.0 | En curso: Notas (`crates/locuazflow-notes` + pestaña **Notas** en escritorio), diccionario personal y comandos de voz ampliados hechos en `develop`, además de los bindings UniFFI del núcleo (`crates/locuazflow-ffi`) adelantados para Android. Pendiente: texto parcial en vivo, botón circular flotante (pequeño círculo siempre visible para iniciar/detener la grabación como alternativa al atajo global, sin robar el foco), icono en la bandeja, instaladores firmados, `locuazflow-ui`. |
 | 3 — Android | Empezada: teclado de dictado (InputMethodService) + pantalla de configuración en Kotlin en `apps/android`; CI compila el APK y lo prueba en un emulador; el dictado funciona en el teléfono del mantenedor. App de Notas (Slint) sin empezar. Ver [apps/android/README.es.md](apps/android/README.es.md). |
 | 4 — iOS | Un prototipo en Slint corre en el simulador de iOS en CI (ver abajo). Extensión de teclado y compilación para dispositivo real sin empezar. |
 | 5 — Extras | Solo ideas. |
@@ -184,8 +184,11 @@ ADR.
 
 ## Trabajo pendiente e ideas
 
-- Fase 2 (escritorio 1.0): texto parcial en vivo, icono en la bandeja,
-  instaladores firmados, crate de interfaz compartida (`locuazflow-ui`).
+- Fase 2 (escritorio 1.0): texto parcial en vivo, botón circular flotante
+  (pequeño círculo siempre visible para iniciar/detener la grabación como
+  alternativa al atajo global, sin robar el foco de la app activa para que
+  el pegado siga funcionando), icono en la bandeja, instaladores firmados,
+  crate de interfaz compartida (`locuazflow-ui`).
 - Android (fase 3): app de Notas en Slint; historial (ADR 0004); firma de lanzamientos con una clave secreta
   en vez de la clave pública de desarrollo; F-Droid. Nota: en Android la
   descarga del modelo usa los certificados de Mozilla (`webpki-roots`)
