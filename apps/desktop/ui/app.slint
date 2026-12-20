@@ -30,6 +30,12 @@ export struct NoteRow {
     selected: bool,
 }
 
+/// One personal-dictionary replacement shown in Settings.
+export struct DictionaryRow {
+    spoken: string,
+    written: string,
+}
+
 /// Where the dictation is. Mirrors `locuazflow_core::DictationState`.
 export enum Phase { idle, loading, recording, transcribing, failed }
 
@@ -490,6 +496,9 @@ component SettingsTab inherits ScrollView {
     in-out property <int> language-index;
     in-out property <bool> voice-commands;
     in-out property <bool> sounds;
+    in property <[DictionaryRow]> dictionary;
+    in-out property <string> dictionary-spoken;
+    in-out property <string> dictionary-written;
     in-out property <int> retention-index;
     in property <string> platform-note;
     callback start-hotkey-capture();
@@ -497,6 +506,8 @@ component SettingsTab inherits ScrollView {
     callback hotkey-key(string, bool, bool, bool, bool);
     callback reset-hotkey();
     callback settings-changed();
+    callback add-dictionary-entry();
+    callback remove-dictionary-entry(string);
     callback clear-history();
 
     VerticalBox {
@@ -554,14 +565,87 @@ component SettingsTab inherits ScrollView {
                     selected => { root.settings-changed(); }
                 }
                 CheckBox {
-                    text: @tr("Comandos de voz (\"nueva línea\", \"punto y aparte\")");
+                    text: @tr("Comandos de voz");
                     checked <=> root.voice-commands;
                     toggled => { root.settings-changed(); }
+                }
+                Text {
+                    text: @tr("Saltos («nueva línea», «punto y aparte», «nuevo párrafo»), puntuación («punto y seguido», «punto final», «dos puntos», «punto y coma», «abrir/cerrar paréntesis», «abrir/cerrar comillas», «abrir/cerrar interrogación» o «exclamación») y «borrar última palabra». También en inglés.");
+                    wrap: word-wrap;
+                    font-size: 11px;
+                    color: Palette.foreground.transparentize(0.35);
                 }
                 CheckBox {
                     text: @tr("Sonido al empezar y terminar de grabar");
                     checked <=> root.sounds;
                     toggled => { root.settings-changed(); }
+                }
+            }
+        }
+
+        GroupBox {
+            title: @tr("Diccionario personal");
+            VerticalLayout {
+                spacing: 6px;
+                Text {
+                    text: @tr("Reemplaza nombres propios, siglas o palabras que el modelo suele transcribir mal. No distingue mayúsculas al buscar y conserva las del texto escrito.");
+                    wrap: word-wrap;
+                    font-size: 11px;
+                    color: Palette.foreground.transparentize(0.35);
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    LineEdit {
+                        text <=> root.dictionary-spoken;
+                        placeholder-text: @tr("Cuando diga… (ej. locuaz flow)");
+                        horizontal-stretch: 1;
+                        accepted => { root.add-dictionary-entry(); }
+                    }
+                    Text {
+                        text: "→";
+                        vertical-alignment: center;
+                        color: Palette.foreground.transparentize(0.35);
+                    }
+                    LineEdit {
+                        text <=> root.dictionary-written;
+                        placeholder-text: @tr("Escribir… (ej. LocuazFlow)");
+                        horizontal-stretch: 1;
+                        accepted => { root.add-dictionary-entry(); }
+                    }
+                    Button {
+                        text: @tr("Añadir");
+                        enabled: root.dictionary-spoken != "" && root.dictionary-written != "";
+                        clicked => { root.add-dictionary-entry(); }
+                    }
+                }
+                if root.dictionary.length == 0: Text {
+                    text: @tr("Sin entradas todavía. Ejemplo: «locuaz flow» → «LocuazFlow».");
+                    wrap: word-wrap;
+                    font-size: 11px;
+                    color: Palette.foreground.transparentize(0.4);
+                }
+                for entry in root.dictionary: Rectangle {
+                    height: dict-row.preferred-height + 8px;
+                    border-width: 1px;
+                    border-radius: 5px;
+                    border-color: Palette.border;
+                    dict-row := HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 6px;
+                        padding-top: 4px;
+                        padding-bottom: 4px;
+                        spacing: 8px;
+                        Text {
+                            text: entry.spoken + "  →  " + entry.written;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                            overflow: elide;
+                        }
+                        Button {
+                            text: @tr("Quitar");
+                            clicked => { root.remove-dictionary-entry(entry.spoken); }
+                        }
+                    }
                 }
             }
         }
@@ -671,6 +755,9 @@ export component AppWindow inherits Window {
     in-out property <int> language-index;
     in-out property <bool> voice-commands: true;
     in-out property <bool> sounds: true;
+    in property <[DictionaryRow]> dictionary;
+    in-out property <string> dictionary-spoken;
+    in-out property <string> dictionary-written;
     in-out property <int> retention-index: 2;
     in property <string> platform-note;
     callback start-hotkey-capture();
@@ -678,6 +765,8 @@ export component AppWindow inherits Window {
     callback hotkey-key(string, bool, bool, bool, bool);
     callback reset-hotkey();
     callback settings-changed();
+    callback add-dictionary-entry();
+    callback remove-dictionary-entry(string);
     callback clear-history();
 
     VerticalLayout {
@@ -751,6 +840,9 @@ export component AppWindow inherits Window {
                     language-index <=> root.language-index;
                     voice-commands <=> root.voice-commands;
                     sounds <=> root.sounds;
+                    dictionary: root.dictionary;
+                    dictionary-spoken <=> root.dictionary-spoken;
+                    dictionary-written <=> root.dictionary-written;
                     retention-index <=> root.retention-index;
                     platform-note: root.platform-note;
                     start-hotkey-capture => { root.start-hotkey-capture(); }
@@ -758,6 +850,8 @@ export component AppWindow inherits Window {
                     hotkey-key(text, control, alt, shift, meta) => { root.hotkey-key(text, control, alt, shift, meta); }
                     reset-hotkey => { root.reset-hotkey(); }
                     settings-changed => { root.settings-changed(); }
+                    add-dictionary-entry => { root.add-dictionary-entry(); }
+                    remove-dictionary-entry(spoken) => { root.remove-dictionary-entry(spoken); }
                     clear-history => { root.clear-history(); }
                 }
             }

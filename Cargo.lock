@@ -3308,6 +3308,9 @@ dependencies = [
 [[package]]
 name = "locuazflow-text"
 version = "0.0.1"
+dependencies = [
+ "locuazflow-core",
+]
 
 [[package]]
 name = "log"

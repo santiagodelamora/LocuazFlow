@@ -1,11 +1,16 @@
 //! Post-processing for LocuazFlow transcripts.
 //!
 //! Engines return plain text. This crate turns spoken formatting commands
-//! ("nueva línea", "new paragraph") into the characters they stand for and
-//! tidies spacing and capitalisation. It is pure string processing, so it
-//! behaves the same on every platform.
+//! ("nueva línea", "new paragraph") into the characters they stand for,
+//! tidies spacing and capitalisation, and applies personal-dictionary
+//! replacements. It is pure string processing, so it behaves the same on
+//! every platform.
 
+mod commands;
+mod dictionary;
 pub mod wer;
+
+pub use locuazflow_core::DictionaryEntry;
 
 /// What post-processing to apply.
 #[derive(Clone, Debug)]
@@ -14,6 +19,8 @@ pub struct Options {
     pub voice_commands: bool,
     /// Capitalise the first letter of each sentence.
     pub capitalize_sentences: bool,
+    /// Personal dictionary entries applied after transcription.
+    pub dictionary: Vec<DictionaryEntry>,
 }
 
 impl Default for Options {
@@ -21,88 +28,28 @@ impl Default for Options {
         Self {
             voice_commands: true,
             capitalize_sentences: true,
+            dictionary: Vec::new(),
         }
     }
 }
-
-/// Spoken commands and what they become. Longer phrases come first so
-/// "punto y aparte" wins over "punto".
-const COMMANDS: &[(&str, &str)] = &[
-    ("punto y aparte", ".\n"),
-    ("nuevo párrafo", "\n\n"),
-    ("nueva línea", "\n"),
-    ("new paragraph", "\n\n"),
-    ("new line", "\n"),
-];
 
 /// Applies `options` to raw engine output.
 pub fn postprocess(raw: &str, options: &Options) -> String {
     let mut text = collapse_spaces(raw);
     if options.voice_commands {
-        text = apply_commands(&text);
+        text = commands::apply(&text);
     }
     if options.capitalize_sentences {
         text = capitalize_sentences(&text);
+    }
+    if !options.dictionary.is_empty() {
+        text = dictionary::apply(&text, &options.dictionary, options.capitalize_sentences);
     }
     text
 }
 
 fn collapse_spaces(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
-/// Replaces each command, swallowing the punctuation and spaces the engine
-/// tends to put around it ("hola, nueva línea. adiós" -> "hola\nadiós").
-fn apply_commands(text: &str) -> String {
-    let lower = text.to_lowercase();
-    // Work on char indices of the lowercase copy; lowercase of the Spanish and
-    // English letters we match keeps the same byte length, but be safe and
-    // fall back to no replacement if lengths ever differ.
-    if lower.len() != text.len() {
-        return text.to_owned();
-    }
-    let mut out = String::with_capacity(text.len());
-    let mut i = 0;
-    'outer: while i < text.len() {
-        for (phrase, replacement) in COMMANDS {
-            if lower[i..].starts_with(phrase) && is_word_boundary(&lower, i, phrase.len()) {
-                // Drop separators already written before the command.
-                while out.ends_with([' ', ',', '.', ';', ':']) {
-                    out.pop();
-                }
-                out.push_str(replacement);
-                i += phrase.len();
-                // Skip separators after the command.
-                while let Some(c) = text[i..].chars().next() {
-                    if matches!(c, ' ' | ',' | '.' | ';' | ':') {
-                        i += c.len_utf8();
-                    } else {
-                        break;
-                    }
-                }
-                continue 'outer;
-            }
-        }
-        let c = text[i..]
-            .chars()
-            .next()
-            .expect("index is on a char boundary");
-        out.push(c);
-        i += c.len_utf8();
-    }
-    out.trim_end_matches(' ').to_owned()
-}
-
-fn is_word_boundary(s: &str, start: usize, len: usize) -> bool {
-    let before_ok = s[..start]
-        .chars()
-        .next_back()
-        .is_none_or(|c| !c.is_alphanumeric());
-    let after_ok = s[start + len..]
-        .chars()
-        .next()
-        .is_none_or(|c| !c.is_alphanumeric());
-    before_ok && after_ok
 }
 
 fn capitalize_sentences(text: &str) -> String {
@@ -116,7 +63,7 @@ fn capitalize_sentences(text: &str) -> String {
             out.push(c);
             if matches!(c, '.' | '!' | '?' | '\n') {
                 capitalize_next = true;
-            } else if !c.is_whitespace() && !matches!(c, '¿' | '¡' | '"' | '«') {
+            } else if !c.is_whitespace() && !matches!(c, '¿' | '¡' | '"' | '«' | '(') {
                 capitalize_next = false;
             }
         }
@@ -177,5 +124,24 @@ mod tests {
     #[test]
     fn collapses_whitespace() {
         assert_eq!(pp("  hola    mundo "), "Hola mundo");
+    }
+
+    #[test]
+    fn pipeline_combines_commands_capitalisation_and_dictionary() {
+        let options = Options {
+            dictionary: vec![
+                DictionaryEntry::new("locuaz flow", "LocuazFlow"),
+                DictionaryEntry::new("iphone", "iPhone"),
+                DictionaryEntry::new("api", "API"),
+            ],
+            ..Options::default()
+        };
+        assert_eq!(
+            postprocess(
+                "iphone funciona con locuaz flow punto y aparte abrir interrogación usa api cerrar interrogación",
+                &options
+            ),
+            "iPhone funciona con LocuazFlow.\n¿Usa API?"
+        );
     }
 }

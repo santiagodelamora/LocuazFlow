@@ -93,6 +93,26 @@ impl DictationState {
     }
 }
 
+/// One personal-dictionary replacement: turns a spoken phrase into a
+/// preferred written form (for example, `"locuaz flow"` → `"LocuazFlow"`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DictionaryEntry {
+    /// Phrase as the speech engine tends to transcribe it.
+    pub spoken: String,
+    /// Text to write instead.
+    pub written: String,
+}
+
+impl DictionaryEntry {
+    /// Creates a new dictionary entry with surrounding whitespace trimmed.
+    pub fn new(spoken: impl Into<String>, written: impl Into<String>) -> Self {
+        Self {
+            spoken: spoken.into().trim().to_owned(),
+            written: written.into().trim().to_owned(),
+        }
+    }
+}
+
 /// User settings that every front end shares.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -109,6 +129,9 @@ pub struct Settings {
     pub voice_commands: bool,
     /// Number of CPU threads the engine may use.
     pub threads: u16,
+    /// Personal dictionary entries applied after transcription.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dictionary: Vec<DictionaryEntry>,
 }
 
 impl Default for Settings {
@@ -118,6 +141,7 @@ impl Default for Settings {
             language: Some("es".into()),
             voice_commands: true,
             threads: 4,
+            dictionary: Vec::new(),
         }
     }
 }
@@ -193,5 +217,13 @@ mod tests {
         let s = Settings::default();
         assert_eq!(s.model_id, "parakeet-tdt-0.6b-v3-int8");
         assert_eq!(s.language.as_deref(), Some("es"));
+        assert!(s.dictionary.is_empty());
+    }
+
+    #[test]
+    fn dictionary_entry_new_trims_whitespace() {
+        let entry = DictionaryEntry::new("  locuaz flow \t", "\n LocuazFlow  ");
+        assert_eq!(entry.spoken, "locuaz flow");
+        assert_eq!(entry.written, "LocuazFlow");
     }
 }

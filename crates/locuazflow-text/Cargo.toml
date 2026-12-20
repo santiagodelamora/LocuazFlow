@@ -1,6 +1,6 @@
 [package]
 name = "locuazflow-text"
-description = "Post-processing for LocuazFlow transcripts: voice commands and capitalisation."
+description = "Post-processing for LocuazFlow transcripts: voice commands, capitalisation and personal dictionary."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,6 +10,7 @@ authors.workspace = true
 publish.workspace = true
 
 [dependencies]
+locuazflow-core.workspace = true
 
 [lints]
 workspace = true
