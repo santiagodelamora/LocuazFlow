@@ -3237,6 +3237,7 @@ dependencies = [
  "locuazflow-core",
  "locuazflow-engine",
  "locuazflow-models",
+ "locuazflow-notes",
  "locuazflow-text",
  "serde",
  "slint",

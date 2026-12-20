@@ -7,22 +7,42 @@ LocuazFlow is built so that your voice and your text stay on your device.
 ## What the apps do
 
 - Record audio only while you are dictating, keep it in memory and discard
-  it after transcription. Nothing is written to disk unless you explicitly
+  it after transcription. No audio is written to disk unless you explicitly
   save a recording (for example with `locuazflow record`).
 - Run the speech model locally, on your CPU or GPU.
 - Store settings locally.
+- On desktop, keep your dictation history and notes locally in the **Notes**
+  tab (see below).
 
-## Planned: Notes
+## Notes and dictation history
 
-The planned Notes section ([ADR 0004](docs/adr/0004-notes.md)) will be the
-first feature that keeps your text on disk: a dictation history, your notes
-and recordings, in a file inside the app's private data directory. Before it
-ships, this document will say exactly what is stored, for how long, and how
-to delete it. The plan already commits to: history that is on by default
-but that you can pause or turn off, a retention period you choose (30 days
-by default), no record of which app received
-the text, no audio kept unless you ask for it, and no copy leaving the
-device except the exports you make yourself.
+The desktop app stores dictation history and notes locally on your device
+([ADR 0004](docs/adr/0004-notes.md); mobile integration is planned for phases
+3 and 4):
+
+- **What is stored:** transcribed text, optional title and tags, timestamps,
+  language code, model identifier, audio duration, and pinned status. It
+  **never** records which application received pasted text, and it does not
+  keep audio.
+- **Where it is stored:** a single local SQLite file, `notes.sqlite`, in the
+  app's private data directory:
+  - Windows: `%LOCALAPPDATA%\LocuazFlow\notes.sqlite`
+  - macOS: `~/Library/Application Support/LocuazFlow/notes.sqlite`
+  - Linux: `$XDG_DATA_HOME/locuazflow/notes.sqlite` (`~/.local/share/locuazflow/notes.sqlite`)
+  - Manual exports (`.md` or `.txt`) are only written when you click Export,
+    to `Documents/LocuazFlow/`.
+- **How long it is kept:** automatic dictation history is enabled by default
+  with **30-day retention** and expired entries are pruned automatically. You
+  can change the retention period in **Settings** (Off, 7 days, 30 days, or
+  Forever) or pause history temporarily in the **Notes** tab. Saved notes are
+  kept until you delete them.
+- **How to delete it:** delete individual entries in the **Notes** tab, click
+  **Clear history** in **Settings**, or delete `notes.sqlite` directly.
+  SQLite's `secure_delete` pragma is enabled (with `DELETE` journal mode) so
+  deleted entries do not linger in the database file.
+- **Encryption at rest:** relies on your operating system's disk encryption
+  (BitLocker, FileVault, LUKS) until an optional passphrase arrives in phase 5.
+  Nothing ever leaves the device unless you export it yourself.
 
 ## What the apps never do
 
