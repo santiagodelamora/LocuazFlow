@@ -7,11 +7,13 @@ GPL-3.0-or-later.
 
 [Leer en español](README.es.md)
 
-> **Status: phase 1 (desktop MVP) done; phase 3 (Android) started.** The
-> desktop app dictates into any app with a global shortcut and downloads its
-> own models. Windows has an unsigned installer built by CI (artifacts of the
-> "Windows installer" workflow); macOS and Linux build from source. On
-> Android, a dictation keyboard is in testing: CI builds the APK
+> **Status: phase 1 (desktop MVP) done; phase 2 in progress; phase 3
+> (Android) started.** The desktop app dictates into any app with a global
+> shortcut, downloads its own models, and includes Notes (searchable
+> dictation history and notes), a personal dictionary and voice commands.
+> Windows has an unsigned installer built by CI (artifacts of the "Windows
+> installer" workflow); macOS and Linux build from source. On Android, a
+> dictation keyboard is in testing: CI builds the APK
 > ([guide](apps/android/README.md)). See the [roadmap](#roadmap).
 
 ![LocuazFlow desktop app after dictating Spanish offline](docs/images/desktop-phase1.png)
@@ -33,7 +35,7 @@ microphone, the model and the text on the device:
 
 | Platform | Front end | Status |
 |---|---|---|
-| Windows, macOS, Linux | Desktop app (Slint) | MVP: shortcut, paste, model downloads ([guide](docs/desktop.md)) |
+| Windows, macOS, Linux | Desktop app (Slint) | Phase 2 in progress: shortcut, paste, model downloads, Notes, personal dictionary, voice commands ([guide](docs/desktop.md)) |
 | Android | Dictation keyboard (Kotlin) + setup app; Notes app (Slint) later | Phase 3 started: test builds from CI ([guide](apps/android/README.md)) |
 | iOS | App (Slint) + keyboard extension (Swift) | Phase 4 |
 | Any | `locuazflow` command-line prototype | Works today |
@@ -47,8 +49,9 @@ crates/
   locuazflow-core     shared types: dictation state machine, settings, transcripts
   locuazflow-audio    WAV loading, resampling, microphone capture (cpal)
   locuazflow-engine   SpeechEngine trait + backends: sherpa-onnx, whisper.cpp
-  locuazflow-text     post-processing: voice commands, capitalisation
+  locuazflow-text     post-processing: voice commands, personal dictionary, capitalisation
   locuazflow-models   model catalog (models/catalog.toml) and SHA-256 checks
+  locuazflow-notes    local SQLite + FTS5 store for dictation history and notes
   locuazflow-ffi      UniFFI bindings for the Android and iOS apps and keyboards
 apps/
   cli                 `locuazflow` prototype: transcribe, bench, record, models
@@ -61,9 +64,7 @@ docs/adr/             architecture decision records
 `crates/locuazflow-ffi` exposes the core to Kotlin (and later Swift)
 through UniFFI; `tools/uniffi-bindgen` generates the bindings.
 
-Planned crates: `locuazflow-ui` (shared `.slint` components) and
-`locuazflow-notes` (local, searchable store for dictation history, notes and
-recordings; see [ADR 0004](docs/adr/0004-notes.md)).
+Planned crate: `locuazflow-ui` (shared `.slint` components).
 
 ## Models
 
@@ -119,10 +120,11 @@ platform and set `SHERPA_ONNX_ARCHIVE_DIR` to the folder that holds it.
 | 4 — iOS | Notes app that records + keyboard extension that inserts text | All four front ends published |
 | 5 — Extras | Streaming models, more languages, long recordings (meetings) in Notes, optional local LLM formatting and summaries | Community-driven |
 
-**Notes** is a planned notetaker inside the apps: every dictation is kept in
-a local, searchable history, and you can write longer notes or record
-meetings by voice and export them to Markdown. Nothing leaves the device.
-See the design in [ADR 0004](docs/adr/0004-notes.md).
+**Notes** is a local notetaker built into the desktop app (and planned for
+mobile): every dictation is kept in a local, searchable history, and you can
+write longer notes by voice and export them to Markdown or plain text (with
+meeting recordings planned for phase 5). Nothing leaves the device. See the
+design in [ADR 0004](docs/adr/0004-notes.md).
 
 ## Contributing
 

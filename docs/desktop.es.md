@@ -49,12 +49,57 @@ catálogo.
   portapapeles, es más lento) o solo copiarlo.
 - El botón **Dictar** de la ventana también graba, pero el texto se queda en
   la ventana (usa **Copiar texto**), porque la ventana tiene el foco.
-- Los comandos de voz como "nueva línea", "punto y aparte" y "new
-  paragraph" se convierten en saltos de línea; se desactivan en Ajustes.
+- **Comandos de voz** (se desactivan en **Ajustes**): saltos de línea y
+  párrafo ("nueva línea", "punto y aparte", "nuevo párrafo", "new line",
+  "new paragraph"), puntuación ("punto y seguido", "punto final", "dos
+  puntos", "punto y coma", "abrir/cerrar paréntesis", "abrir/cerrar
+  comillas", "abrir/cerrar interrogación", "abrir/cerrar exclamación", y sus
+  equivalentes en inglés como "semicolon", "question mark", "exclamation
+  mark", "open/close parenthesis", "open/close quote") y edición ("borrar
+  última palabra" / "delete last word").
 
 Los ajustes se guardan en `settings.toml` dentro de `~/.config/locuazflow`
 (Linux), `~/Library/Application Support/LocuazFlow` (macOS) o
 `%APPDATA%\LocuazFlow` (Windows).
+
+## Diccionario personal
+
+Corrige nombres propios, siglas o palabras que el modelo suele transcribir
+mal en **Ajustes → Diccionario personal**:
+
+- Escribe la frase hablada (por ejemplo `locuaz flow`) y la forma escrita
+  (`LocuazFlow`), y pulsa **Añadir** (o Enter).
+- Volver a añadir una frase hablada existente actualiza su reemplazo; pulsa
+  **Quitar** para eliminar una entrada.
+- La búsqueda no distingue mayúsculas, respeta los límites de palabra y
+  conserva tus mayúsculas exactas (como `LocuazFlow`, `iPhone` o `API`).
+- Las entradas se guardan en local en `settings.toml` junto con el resto de
+  ajustes.
+
+## Notas e historial
+
+La pestaña **Notas** guarda un registro local con búsqueda de tus dictados y
+te permite escribir notas más largas con tu voz:
+
+- **Historial automático:** activado por defecto con **30 días de
+  retención**; las entradas caducadas se purgan solas. Puedes pausarlo
+  temporalmente con **Pausar historial automático** en la pestaña **Notas**,
+  o cambiar el periodo (**Desactivado**, **7 días**, **30 días**,
+  **Siempre**) o pulsar **Borrar historial** en **Ajustes → Notas e
+  historial** (borrar el historial conserva tus notas guardadas).
+- **Búsqueda y filtros:** búsqueda de texto completo que ignora tildes en
+  títulos, etiquetas y cuerpos, con filtros para **Todo**, **Notas** e
+  **Historial**.
+- **Editar y organizar:** crea una **Nueva nota**, convierte una entrada del
+  historial con **Guardar como nota**, añade título y etiquetas, usa
+  **Fijar** en las entradas importantes o añade más voz directamente con
+  **Dictar aquí**.
+- **Exportar y borrar:** copia el texto, exporta cualquier entrada a `.md` o
+  `.txt` (en `Documents/LocuazFlow/`) o borra entradas individuales. Todo se
+  guarda en local en `notes.sqlite` con `secure_delete` de SQLite activado
+  para que el texto borrado no quede residual en disco. Consulta
+  [PRIVACY.es.md](../PRIVACY.es.md) para ver los detalles y las rutas
+  exactas.
 
 ## Notas por plataforma
 
@@ -88,7 +133,7 @@ ventana existente en vez de abrir otra (Linux y macOS). Las instancias se
 comunican por un socket Unix en `$XDG_RUNTIME_DIR` que solo tu usuario puede
 abrir; no interviene la red.
 
-## Limitaciones conocidas (fase 1)
+## Limitaciones conocidas
 
 - Todavía no hay icono en la bandeja: cerrar la ventana cierra la app.
 - No hay texto en vivo mientras hablas; aparece al terminar.

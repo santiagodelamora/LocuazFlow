@@ -48,12 +48,53 @@ yourself work too if the folder has the catalog's name.
   alone, slower) or only copy it.
 - The **Dictate** button in the window records too, but then the text stays
   in the window (use **Copy text**), because the window has the focus.
-- Voice commands such as "nueva línea", "punto y aparte" and "new paragraph"
-  become line breaks; turn them off in Settings.
+- **Voice commands** (turn them off in **Settings**): line and paragraph
+  breaks ("nueva línea", "punto y aparte", "nuevo párrafo", "new line", "new
+  paragraph"), punctuation ("punto y seguido", "punto final", "dos puntos",
+  "punto y coma", "abrir/cerrar paréntesis", "abrir/cerrar comillas",
+  "abrir/cerrar interrogación", "abrir/cerrar exclamación", and English
+  equivalents such as "semicolon", "question mark", "exclamation mark",
+  "open/close parenthesis", "open/close quote"), and editing ("borrar última
+  palabra" / "delete last word").
 
 Settings are saved to `settings.toml` in `~/.config/locuazflow` (Linux),
 `~/Library/Application Support/LocuazFlow` (macOS) or
 `%APPDATA%\LocuazFlow` (Windows).
+
+## Personal dictionary
+
+Fix proper nouns, acronyms or words the speech model tends to mishear in
+**Settings → Personal dictionary**:
+
+- Type the spoken phrase (for example `locuaz flow`) and the written form
+  (`LocuazFlow`), then press **Add** (or Enter).
+- Adding an existing spoken phrase again updates its replacement; press
+  **Remove** to delete an entry.
+- Matching is case-insensitive on whole word boundaries and preserves your
+  exact casing (such as `LocuazFlow`, `iPhone` or `API`).
+- Entries are saved locally in `settings.toml` alongside your other settings.
+
+## Notes and history
+
+The **Notes** tab keeps a local, searchable log of your dictations and lets
+you write longer notes by voice:
+
+- **Automatic history:** enabled by default with **30-day retention**; older
+  history entries are pruned automatically. You can pause it temporarily with
+  **Pause automatic history** in the **Notes** tab, or change the retention
+  period (**Off**, **7 days**, **30 days**, **Forever**) or press **Clear
+  history** in **Settings → Notes and history** (clearing history keeps saved
+  notes).
+- **Search and filter:** full-text, accent-insensitive search across titles,
+  tags and bodies, with filters for **All**, **Notes** and **History**.
+- **Edit and organise:** create a **New note**, promote a history item with
+  **Save as note**, add a title and tags, **Pin** important entries, or append
+  more speech directly with **Dictate here**.
+- **Export and delete:** copy text, export any entry to `.md` or `.txt` (saved
+  under `Documents/LocuazFlow/`), or delete individual entries. Everything is
+  stored locally in `notes.sqlite` with SQLite's `secure_delete` enabled so
+  deleted text does not linger on disk. See [PRIVACY.md](../PRIVACY.md) for
+  details and exact file locations.
 
 ## Platform notes
 
@@ -87,7 +128,7 @@ forward instead of opening a second one (Linux and macOS). The instances
 talk over a Unix socket in `$XDG_RUNTIME_DIR` that only your user can open;
 no network is involved.
 
-## Known limitations (phase 1)
+## Known limitations
 
 - No tray icon yet: closing the window quits the app.
 - No live text while you speak; the text appears when you stop.
